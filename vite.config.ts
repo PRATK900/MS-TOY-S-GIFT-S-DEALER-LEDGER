@@ -12,15 +12,15 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: '/',
           name: 'M.S. Toys & Gifts — Dealer Ledger',
           short_name: 'M.S. Ledger',
           description:
             'Mobile-first dealer ledger for M.S. Toys & Gifts to track wholesale bills, payments, and pending balances in Indian Rupees.',
-          theme_color: '#DCE8FA',
-          background_color: '#F6F8FB',
+          theme_color: '#F5F2E9',
+          background_color: '#F5F2E9',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
