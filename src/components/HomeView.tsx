@@ -31,6 +31,7 @@ interface HomeViewProps {
   totals: DashboardTotals;
   sheenKey: number;
   privacyMasked: boolean;
+  showBackupReminder?: boolean;
   onTogglePrivacy: () => void;
   onOpenSearch: () => void;
   onOpenBackup: () => void;
@@ -58,6 +59,7 @@ export function HomeView({
   totals,
   sheenKey,
   privacyMasked,
+  showBackupReminder = false,
   onTogglePrivacy,
   onOpenSearch,
   onOpenBackup,
@@ -116,7 +118,7 @@ export function HomeView({
   let runningRowIndex = 0;
 
   return (
-    <div className="overflow-x-clip px-4 pb-26 pt-[max(16px,env(safe-area-inset-top))]">
+    <div className="overflow-x-clip px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-[max(16px,env(safe-area-inset-top))]">
       {/* Top Brand Header: 26px Interactive Logo + Circular Search & Settings */}
       <header className="flex items-start justify-between gap-3">
         <InteractiveBrandLogo />
@@ -133,10 +135,20 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenBackup}
-            aria-label="Data, backup, themes and app settings"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--app-border)] bg-white text-[#203451] shadow-xs transition-transform duration-150 active:scale-[0.96]"
+            aria-label={
+              showBackupReminder
+                ? 'Data, backup, themes and app settings — backup recommended'
+                : 'Data, backup, themes and app settings'
+            }
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--app-border)] bg-white text-[#203451] shadow-xs transition-transform duration-150 active:scale-[0.96]"
           >
             <Settings2 className="h-[17px] w-[17px]" aria-hidden="true" />
+            {showBackupReminder && (
+              <span
+                aria-hidden="true"
+                className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-[#F59E0B] ring-2 ring-white"
+              />
+            )}
           </button>
         </div>
       </header>
@@ -234,8 +246,8 @@ export function HomeView({
         </section>
       </div>
 
-      {/* Soft Semantic-Tinted 4-Tile Action Row (NO harsh black squares) */}
-      <section aria-label="Quick actions" className="mt-2.5 grid grid-cols-4 gap-2">
+      {/* Equal Full-Width 4-Column Action Row Flush with Hero Card */}
+      <section aria-label="Quick actions" className="mt-2.5 grid w-full grid-cols-4 gap-[10px]">
         {[
           {
             label: 'ADD BILL',
@@ -268,14 +280,14 @@ export function HomeView({
               key={tile.label}
               type="button"
               onClick={tile.onClick}
-              className="ios-card flex min-h-[70px] flex-col items-center justify-center gap-1.5 rounded-[20px] px-1.5 py-2 text-center transition-transform duration-150 active:scale-[0.96]"
+              className="ios-card flex min-h-[70px] w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-[20px] px-1 py-2 text-center transition-transform duration-150 active:scale-[0.96]"
             >
               <span
                 className={`flex h-8 w-8 items-center justify-center rounded-[11px] ${tile.badgeClass}`}
               >
                 <Icon className="h-[15px] w-[15px]" strokeWidth={2.4} aria-hidden="true" />
               </span>
-              <span className="text-[9.5px] font-bold tracking-[0.045em] text-[#203451] whitespace-nowrap">
+              <span className="text-[9.5px] font-bold tracking-[0.04em] text-[#203451] whitespace-nowrap">
                 {tile.label}
               </span>
             </button>
@@ -283,9 +295,9 @@ export function HomeView({
         })}
       </section>
 
-      {/* Quick Dealer Strip with Dashed Ivory "+ New" Circle & Smooth Momentum Scroll */}
+      {/* Quick Dealer Strip with Dashed Ivory "+ New" Circle & Soft Right-Edge Fade */}
       <section aria-label="Quick dealer access" className="mt-2.5">
-        <div className="ios-scroll-x no-scrollbar -mx-4 flex items-start gap-2.5 overflow-x-auto px-4 pb-0.5">
+        <div className="ios-scroll-x ios-strip-fade-right no-scrollbar -mx-4 flex items-start gap-2.5 overflow-x-auto pl-4 pr-4 pb-0.5">
           <button
             type="button"
             onClick={onOpenAddDealer}
@@ -305,6 +317,8 @@ export function HomeView({
           {quickDealers.map((item) => {
             const firstWord = toTitleCaseWord(item.dealer.name);
             const hasDue = item.remainingBalance > 0.005;
+            const hasOverdue = item.overdueCount > 0;
+            const hasDueSoon = !hasOverdue && item.dueSoonCount > 0;
             return (
               <button
                 key={item.dealer.id}
@@ -318,6 +332,14 @@ export function HomeView({
                   )}`}
                 >
                   {getDealerInitials(item.dealer.name)}
+                  {(hasOverdue || hasDueSoon) && (
+                    <span
+                      aria-label={hasOverdue ? 'Overdue bill' : 'Bill due soon'}
+                      className={`absolute -right-0.5 top-0 h-3 w-3 rounded-full ring-2 ring-white ${
+                        hasOverdue ? 'bg-[#E11D48]' : 'bg-[#F59E0B]'
+                      }`}
+                    />
+                  )}
                 </span>
                 <span className="mt-1.5 h-[14px] w-full truncate text-center text-[11px] font-semibold leading-[14px] text-[#1E293B]">
                   {firstWord}
@@ -334,6 +356,7 @@ export function HomeView({
               </button>
             );
           })}
+          <span aria-hidden="true" className="w-3 shrink-0" />
         </div>
       </section>
 
@@ -454,10 +477,10 @@ export function HomeView({
                             </span>
 
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
-                                <p className="truncate text-[13.5px] font-semibold text-[#1A2433]">
-                                  {dealer.name}
-                                </p>
+                              <p className="truncate text-[13.5px] font-semibold leading-snug text-[#1A2433]">
+                                {dealer.name}
+                              </p>
+                              <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
                                 <span
                                   className={`shrink-0 rounded-md px-1.5 py-[1px] text-[9.5px] font-bold ${
                                     isBill
@@ -467,10 +490,10 @@ export function HomeView({
                                 >
                                   {tagLabel}
                                 </span>
+                                <p className="truncate text-[11.5px] text-[#64748B]">
+                                  {noteLine}
+                                </p>
                               </div>
-                              <p className="mt-0.5 truncate text-[11.5px] text-[#64748B]">
-                                {noteLine}
-                              </p>
                             </div>
 
                             <div className="shrink-0 text-right">

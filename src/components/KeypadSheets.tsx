@@ -1,17 +1,23 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertCircle, Check, Delete, Plus, X } from 'lucide-react';
+import { AlertCircle, Check, Copy, Delete, MessageCircle, Plus, X } from 'lucide-react';
 import type {
   BillEntry,
+  CreditTermDays,
   DealerSummary,
   PaymentEntry,
   PaymentMode,
 } from '../types/ledger';
 import {
+  addDaysToISO,
+  buildPaymentReceiptText,
+  buildWhatsAppReceiptUrl,
+  formatDisplayDate,
   formatINR,
   formatKeypadDigits,
   formatPaymentModeLabel,
   getTodayISO,
+  inferCreditTerm,
   PAYMENT_MODES,
   roundCurrency,
 } from '../utils/ledgerMath';
@@ -269,6 +275,7 @@ export interface BillSubmitPayload {
   };
   invoiceNumber: string;
   date: string;
+  dueDate?: string;
   amount: number;
   notes: string;
 }
@@ -305,6 +312,9 @@ export function AddBillSheet({
 
   const [invoiceNumber, setInvoiceNumber] = useState(editingBill?.invoiceNumber ?? '');
   const [date, setDate] = useState(editingBill?.date ?? getTodayISO());
+  const [creditTerm, setCreditTerm] = useState<CreditTermDays>(() =>
+    editingBill ? inferCreditTerm(editingBill.date, editingBill.dueDate) : 0
+  );
   const [notes, setNotes] = useState(editingBill?.notes ?? '');
   const [error, setError] = useState('');
   const [savedMorph, setSavedMorph] = useState(false);
@@ -317,6 +327,8 @@ export function AddBillSheet({
   }, []);
 
   const numericAmount = Number(digits || '0');
+  const computedDueDate =
+    creditTerm > 0 ? addDaysToISO(date || getTodayISO(), creditTerm) : undefined;
 
   function handleConfirm() {
     if (savedMorph) return;
@@ -347,6 +359,7 @@ export function AddBillSheet({
         : undefined,
       invoiceNumber: invoiceNumber.trim(),
       date: date || getTodayISO(),
+      dueDate: computedDueDate,
       amount: roundCurrency(numericAmount),
       notes: notes.trim(),
     };
@@ -471,6 +484,43 @@ export function AddBillSheet({
           />
         </div>
 
+        {/* Quick Credit-Period Pills (Optional) */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5" role="group" aria-label="Credit period">
+            {(
+              [
+                { value: 0 as CreditTermDays, label: 'None' },
+                { value: 15 as CreditTermDays, label: '15 Days' },
+                { value: 30 as CreditTermDays, label: '30 Days' },
+              ] as const
+            ).map((opt) => {
+              const active = creditTerm === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCreditTerm(opt.value)}
+                  aria-pressed={active}
+                  className={`min-h-[32px] rounded-full px-3 text-[11px] font-bold transition-all active:scale-[0.96] whitespace-nowrap ${
+                    active
+                      ? 'bg-[#203451] text-white'
+                      : 'border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#475569] hover:text-[#203451]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          {computedDueDate ? (
+            <span className="truncate text-[11px] font-semibold text-[#64748B]">
+              Due {formatDisplayDate(computedDueDate)}
+            </span>
+          ) : (
+            <span className="text-[11px] font-medium text-[#94A3B8]">Credit term</span>
+          )}
+        </div>
+
         <input
           type="text"
           value={notes}
@@ -519,6 +569,15 @@ interface PayBillSheetProps {
   onClose: () => void;
   onSave: (payload: PaymentSubmitPayload) => void;
   onOpenAddDealer: () => void;
+  onCopyReceipt?: (text: string) => void;
+}
+
+interface PaymentReceiptState {
+  dealerName: string;
+  amount: number;
+  remainingBalance: number;
+  receiptText: string;
+  waUrl: string;
 }
 
 export function PayBillSheet({
@@ -528,6 +587,7 @@ export function PayBillSheet({
   onClose,
   onSave,
   onOpenAddDealer,
+  onCopyReceipt,
 }: PayBillSheetProps) {
   const initialDealer =
     editingPayment?.dealerId ??
@@ -551,6 +611,8 @@ export function PayBillSheet({
   );
   const [error, setError] = useState('');
   const [savedMorph, setSavedMorph] = useState(false);
+  const [receiptState, setReceiptState] = useState<PaymentReceiptState | null>(null);
+  const [justCopied, setJustCopied] = useState(false);
   const saveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -589,19 +651,118 @@ export function PayBillSheet({
       notes: noteOrRef.trim(),
     };
 
+    const nextRemaining = roundCurrency(Math.max(0, effectivePending - payload.amount));
+    const dealerName = selectedSummary?.dealer.name ?? 'Dealer';
+    const dealerPhone = selectedSummary?.dealer.phone ?? '';
+
     setSavedMorph(true);
     saveTimerRef.current = window.setTimeout(() => {
       onSave(payload);
-    }, 420);
+      if (!editingPayment) {
+        const receiptText = buildPaymentReceiptText({
+          amount: payload.amount,
+          paymentMode: payload.paymentMode,
+          date: payload.date,
+          remainingBalance: nextRemaining,
+        });
+        setReceiptState({
+          dealerName,
+          amount: payload.amount,
+          remainingBalance: nextRemaining,
+          receiptText,
+          waUrl: buildWhatsAppReceiptUrl(dealerPhone, receiptText),
+        });
+      }
+    }, 400);
+  }
+
+  function handleCopyReceiptClick() {
+    if (!receiptState) return;
+    onCopyReceipt?.(receiptState.receiptText);
+    setJustCopied(true);
+    window.setTimeout(() => setJustCopied(false), 1800);
   }
 
   return (
     <BottomSheetFrame
-      title={editingPayment ? 'Edit Payment' : 'Record Payment'}
-      subtitle="Deducts from dealer pending balance"
+      title={
+        receiptState
+          ? 'Payment Recorded'
+          : editingPayment
+            ? 'Edit Payment'
+            : 'Record Payment'
+      }
+      subtitle={
+        receiptState
+          ? `Share receipt with ${receiptState.dealerName}`
+          : 'Deducts from dealer pending balance'
+      }
       onClose={onClose}
     >
-      {summaries.length === 0 ? (
+      {receiptState ? (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-4 py-1"
+        >
+          <div className="flex flex-col items-center text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#10B981]">
+              <Check className="h-6 w-6" strokeWidth={2.8} aria-hidden="true" />
+            </span>
+            <p className="font-display tabular-nums mt-2.5 text-[28px] font-bold leading-tight text-[#10B981]">
+              -{formatINR(receiptState.amount)}
+            </p>
+            <p className="mt-0.5 text-[12.5px] font-medium text-[#64748B]">
+              Remaining Balance:{' '}
+              <span className="tabular-nums font-bold text-[#1A2433]">
+                {formatINR(receiptState.remainingBalance)}
+              </span>
+            </p>
+          </div>
+
+          <div className="rounded-[20px] border border-[var(--app-border)] bg-[var(--app-subtle-surface)] p-3.5">
+            <p className="text-[10.5px] font-bold tracking-wide text-[#94A3B8] uppercase">
+              WhatsApp Receipt Preview
+            </p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#1A2433]">
+              {receiptState.receiptText}
+            </p>
+          </div>
+
+          <a
+            href={receiptState.waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#10B981] px-5 text-[14.5px] font-bold text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.55)] transition-transform duration-150 active:scale-[0.97]"
+          >
+            <MessageCircle className="h-4.5 w-4.5" strokeWidth={2.3} aria-hidden="true" />
+            <span>Share Receipt on WhatsApp</span>
+          </a>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleCopyReceiptClick}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-4 text-[13px] font-semibold text-[#203451] transition-transform active:scale-[0.97]"
+            >
+              {justCopied ? (
+                <Check className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+              ) : (
+                <Copy className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{justCopied ? 'Copied' : 'Copy Text'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="ios-btn-navy inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-[13px] font-bold transition-transform active:scale-[0.97]"
+            >
+              Done
+            </button>
+          </div>
+        </motion.div>
+      ) : summaries.length === 0 ? (
         <div className="py-8 text-center">
           <p className="text-[14px] font-semibold text-[#1A2433]">No dealers yet</p>
           <p className="mt-1 text-[12px] text-[#64748B]">

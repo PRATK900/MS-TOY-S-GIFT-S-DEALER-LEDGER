@@ -57,7 +57,7 @@ export function DealersView({
   }, [summaries, query, filter]);
 
   return (
-    <div className="px-4 pb-28 pt-[max(18px,env(safe-area-inset-top))]">
+    <div className="px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-[max(18px,env(safe-area-inset-top))]">
       {/* Header */}
       <header className="flex items-center justify-between gap-3">
         <div>
@@ -198,12 +198,25 @@ export function DealersView({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-bold text-[#1A2433]">
-                    {item.dealer.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-[12px] text-[#64748B]">
-                    {item.dealer.phone || 'No phone'} · {formatDisplayDate(item.lastActivityDate)}
-                  </p>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="truncate text-[15px] font-bold text-[#1A2433]">
+                      {item.dealer.name}
+                    </p>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                    {item.overdueCount > 0 ? (
+                      <span className="shrink-0 rounded-md bg-[#FFF1F2] px-1.5 py-[1px] text-[9.5px] font-bold text-[#E11D48]">
+                        Overdue
+                      </span>
+                    ) : item.dueSoonCount > 0 ? (
+                      <span className="shrink-0 rounded-md bg-[#FEF3C7] px-1.5 py-[1px] text-[9.5px] font-bold text-[#B45309]">
+                        Due Soon
+                      </span>
+                    ) : null}
+                    <p className="truncate text-[12px] text-[#64748B]">
+                      {item.dealer.phone || 'No phone'} · {formatDisplayDate(item.lastActivityDate)}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 text-right">

@@ -179,7 +179,7 @@ export function DealerDetailView({
           )}
 
           <div className="mt-3.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <p className="text-[11.5px] font-medium text-[#475569]">
                 {isAdvance ? 'Advance Credit Balance' : 'Remaining Pending Balance'}
               </p>
@@ -193,6 +193,18 @@ export function DealerDetailView({
                   <Check className="h-2.5 w-2.5" strokeWidth={3.2} aria-hidden="true" />
                   SETTLED
                 </motion.span>
+              )}
+              {!isSettled && summary.overdueCount > 0 && (
+                <span className="inline-flex items-center rounded-full bg-[#FFF1F2] px-2 py-[1.5px] text-[9.5px] font-bold text-[#E11D48]">
+                  {summary.overdueCount === 1
+                    ? 'Overdue'
+                    : `${summary.overdueCount} Overdue`}
+                </span>
+              )}
+              {!isSettled && summary.overdueCount === 0 && summary.dueSoonCount > 0 && (
+                <span className="inline-flex items-center rounded-full bg-[#FEF3C7] px-2 py-[1.5px] text-[9.5px] font-bold text-[#B45309]">
+                  Due Soon
+                </span>
               )}
             </div>
 
@@ -333,9 +345,22 @@ export function DealerDetailView({
                           {formatPaymentModeLabel(row.entry.paymentMode)}
                         </span>
                       )}
+                      {isBill && row.isOverdue && (
+                        <span className="rounded-md bg-[#FFF1F2] px-1.5 py-[1px] text-[9.5px] font-bold text-[#E11D48]">
+                          Overdue{row.daysOverdue ? ` · ${row.daysOverdue}d` : ''}
+                        </span>
+                      )}
+                      {isBill && !row.isOverdue && row.isDueSoon && (
+                        <span className="rounded-md bg-[#FEF3C7] px-1.5 py-[1px] text-[9.5px] font-bold text-[#B45309]">
+                          {row.daysUntilDue === 0 ? 'Due Today' : 'Due Soon'}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium text-[#94A3B8]">
                       {formatDisplayDate(row.date)}
+                      {isBill && row.entry?.type === 'bill' && row.entry.dueDate
+                        ? ` · Due ${formatDisplayDate(row.entry.dueDate)}`
+                        : ''}
                     </p>
                     {isBill && row.entry?.type === 'bill' && row.entry.notes && (
                       <p className="mt-0.5 text-[11.5px] leading-snug text-[#64748B]">

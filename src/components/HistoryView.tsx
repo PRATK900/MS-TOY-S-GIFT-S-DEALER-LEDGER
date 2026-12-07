@@ -60,7 +60,7 @@ export function HistoryView({
   let rowCounter = 0;
 
   return (
-    <div className="px-4 pb-28 pt-[max(18px,env(safe-area-inset-top))]">
+    <div className="px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-[max(18px,env(safe-area-inset-top))]">
       <header>
         <h1 className="font-display text-[22px] font-bold tracking-tight text-[#1A2433]">
           History
@@ -194,10 +194,10 @@ export function HistoryView({
                           </span>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="truncate text-[13.5px] font-semibold text-[#1A2433]">
-                                {dealer.name}
-                              </p>
+                            <p className="truncate text-[13.5px] font-semibold leading-snug text-[#1A2433]">
+                              {dealer.name}
+                            </p>
+                            <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
                               <span
                                 className={`shrink-0 rounded-md px-1.5 py-[1px] text-[9.5px] font-bold ${
                                   isBill
@@ -207,10 +207,10 @@ export function HistoryView({
                               >
                                 {tagLabel}
                               </span>
+                              <p className="truncate text-[11.5px] text-[#64748B]">
+                                {noteLine}
+                              </p>
                             </div>
-                            <p className="mt-0.5 truncate text-[11.5px] text-[#64748B]">
-                              {noteLine}
-                            </p>
                           </div>
 
                           <div className="shrink-0 text-right">

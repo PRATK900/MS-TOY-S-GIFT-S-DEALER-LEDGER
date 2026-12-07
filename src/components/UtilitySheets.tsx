@@ -362,6 +362,8 @@ interface BackupSettingsSheetProps {
   entryCount: number;
   activeDealerName?: string | null;
   activeTheme: AppThemeId;
+  lastBackupAt?: string | null;
+  showBackupReminder?: boolean;
   onChangeTheme: (theme: AppThemeId) => void;
   onExportJson: () => void;
   onTriggerRestoreJson: () => void;
@@ -376,6 +378,8 @@ export function BackupSettingsSheet({
   entryCount,
   activeDealerName,
   activeTheme,
+  lastBackupAt = null,
+  showBackupReminder = false,
   onChangeTheme,
   onExportJson,
   onTriggerRestoreJson,
@@ -506,12 +510,29 @@ export function BackupSettingsSheet({
           }}
           className="flex min-h-[56px] w-full items-center gap-3.5 rounded-[22px] border border-[var(--app-border)] bg-white px-4 py-3 text-left transition-transform active:scale-[0.98]"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--app-subtle-surface)] text-[#203451]">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--app-subtle-surface)] text-[#203451]">
             <Download className="h-4 w-4" aria-hidden="true" />
+            {showBackupReminder && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#F59E0B] ring-2 ring-white"
+              />
+            )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-bold text-[#1A2433]">Export Backup (.json)</p>
-            <p className="text-[12px] text-[#64748B]">Save a copy of all dealers &amp; bills</p>
+            <div className="flex items-center gap-2">
+              <p className="text-[14px] font-bold text-[#1A2433]">Export Backup (.json)</p>
+              {showBackupReminder && (
+                <span className="rounded-full bg-[#FEF3C7] px-2 py-[1px] text-[10px] font-bold text-[#B45309]">
+                  7+ days
+                </span>
+              )}
+            </div>
+            <p className="text-[12px] text-[#64748B]">
+              {lastBackupAt
+                ? `Last saved ${formatDisplayDate(lastBackupAt.slice(0, 10))}`
+                : 'Save a copy of all dealers & bills'}
+            </p>
           </div>
         </button>
 

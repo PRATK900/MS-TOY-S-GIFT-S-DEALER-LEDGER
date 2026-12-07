@@ -16,7 +16,7 @@ export function FloatingDock({ activeTab, onChangeTab }: FloatingDockProps) {
   ];
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 flex justify-center sm:absolute">
       <nav
         aria-label="Primary navigation"
         className="ios-dock pointer-events-auto inline-flex items-center gap-1 rounded-full p-1.5"

@@ -42,6 +42,8 @@ export interface PaymentEntry {
 
 export type LedgerEntry = BillEntry | PaymentEntry;
 
+export type CreditTermDays = 0 | 15 | 30;
+
 export interface ComputedLedgerRow {
   id: string;
   kind: 'opening' | 'bill' | 'payment';
@@ -53,6 +55,8 @@ export interface ComputedLedgerRow {
   unpaidAmount?: number;
   isOverdue?: boolean;
   daysOverdue?: number;
+  isDueSoon?: boolean;
+  daysUntilDue?: number;
   isFullyPaid?: boolean;
 }
 
@@ -66,6 +70,7 @@ export interface DealerSummary {
   paymentCount: number;
   overdueCount: number;
   overdueAmount: number;
+  dueSoonCount: number;
   rows: ComputedLedgerRow[];
 }
 
@@ -76,6 +81,7 @@ export interface DashboardTotals {
   dealersWithPendingCount: number;
   totalDealersCount: number;
   totalOverdueBillsCount: number;
+  totalDueSoonBillsCount: number;
 }
 
 export interface BackupPayload {

@@ -46,6 +46,8 @@ import {
 const STORAGE_KEY = 'ms_toys_dealer_ledger_v1';
 const PRIVACY_KEY = 'ms_toys_privacy_masked_v1';
 const THEME_KEY = 'ms_toys_app_theme_v1';
+const LAST_BACKUP_KEY = 'ms_toys_last_backup_at_v1';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface StoredLedgerState {
   dealers: Dealer[];
@@ -88,10 +90,20 @@ function loadInitialTheme(): AppThemeId {
   return 'warm-ivory';
 }
 
+function loadInitialLastBackup(): string | null {
+  try {
+    const saved = localStorage.getItem(LAST_BACKUP_KEY);
+    return saved && !Number.isNaN(Date.parse(saved)) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [ledger, setLedger] = useState<StoredLedgerState>(() => loadInitialLedger());
   const [privacyMasked, setPrivacyMasked] = useState<boolean>(() => loadInitialPrivacy());
   const [appTheme, setAppTheme] = useState<AppThemeId>(() => loadInitialTheme());
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => loadInitialLastBackup());
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [activeDealerId, setActiveDealerId] = useState<string | null>(null);
 
@@ -211,6 +223,29 @@ export default function App() {
     });
   }, [summaries]);
 
+  const showBackupReminder = useMemo(() => {
+    if (ledger.dealers.length === 0 && ledger.entries.length === 0) return false;
+    const nowMs = Date.now();
+    if (lastBackupAt) {
+      const backupMs = Date.parse(lastBackupAt);
+      if (Number.isFinite(backupMs)) {
+        return nowMs - backupMs > SEVEN_DAYS_MS;
+      }
+    }
+    let earliestMs = Infinity;
+    for (const d of ledger.dealers) {
+      const ms = Date.parse(d.createdAt);
+      if (Number.isFinite(ms) && ms < earliestMs) earliestMs = ms;
+    }
+    for (const e of ledger.entries) {
+      const createdMs = Date.parse(e.createdAt);
+      if (Number.isFinite(createdMs) && createdMs < earliestMs) earliestMs = createdMs;
+      const dateMs = Date.parse(`${e.date.slice(0, 10)}T00:00:00`);
+      if (Number.isFinite(dateMs) && dateMs < earliestMs) earliestMs = dateMs;
+    }
+    return Number.isFinite(earliestMs) && nowMs - earliestMs > SEVEN_DAYS_MS;
+  }, [ledger.dealers, ledger.entries, lastBackupAt]);
+
   /* ===================== MUTATIONS ===================== */
 
   function handleEditEntry(entry: LedgerEntry) {
@@ -261,6 +296,7 @@ export default function App() {
                 ...entry,
                 invoiceNumber: payload.invoiceNumber,
                 date: payload.date,
+                dueDate: payload.dueDate,
                 amount: payload.amount,
                 notes: payload.notes,
               }
@@ -298,6 +334,7 @@ export default function App() {
       type: 'bill',
       invoiceNumber: payload.invoiceNumber,
       date: payload.date,
+      dueDate: payload.dueDate,
       amount: payload.amount,
       notes: payload.notes,
       createdAt: now,
@@ -374,7 +411,6 @@ export default function App() {
       setSettledDealerName(targetSummary.dealer.name);
     }
     pushToast(`✓ Payment Saved · ${formatINR(payload.amount)}`, 'success');
-    setPaySheetOpen(false);
     setEditingPayment(null);
   }
 
@@ -413,10 +449,11 @@ export default function App() {
   }
 
   function handleExportJson() {
+    const exportedAt = new Date().toISOString();
     const payload: BackupPayload = {
       version: 1,
       app: 'M.S. Toys & Gifts — Dealer Ledger',
-      exportedAt: new Date().toISOString(),
+      exportedAt,
       dealers: ledger.dealers,
       entries: ledger.entries,
     };
@@ -431,6 +468,12 @@ export default function App() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    setLastBackupAt(exportedAt);
+    try {
+      localStorage.setItem(LAST_BACKUP_KEY, exportedAt);
+    } catch {
+      // Ignore storage errors
+    }
     pushToast('✓ Backup exported (.json)', 'success');
   }
 
@@ -565,6 +608,7 @@ export default function App() {
                   totals={totals}
                   sheenKey={sheenKey}
                   privacyMasked={privacyMasked}
+                  showBackupReminder={showBackupReminder}
                   onTogglePrivacy={() => setPrivacyMasked((prev) => !prev)}
                   onOpenSearch={() => setSearchSheetOpen(true)}
                   onOpenBackup={() => setBackupSheetOpen(true)}
@@ -721,6 +765,7 @@ export default function App() {
               setEditingDealer(null);
               setDealerSheetOpen(true);
             }}
+            onCopyReceipt={(text) => handleCopyText(text, '✓ Receipt copied')}
           />
         )}
 
@@ -752,6 +797,8 @@ export default function App() {
             entryCount={ledger.entries.length}
             activeDealerName={activeDealerSummary?.dealer.name ?? null}
             activeTheme={appTheme}
+            lastBackupAt={lastBackupAt}
+            showBackupReminder={showBackupReminder}
             onChangeTheme={(theme) => {
               setAppTheme(theme);
               const preset = APP_THEMES.find((t) => t.id === theme);

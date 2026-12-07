@@ -2,6 +2,7 @@ import type {
   BackupPayload,
   BillEntry,
   ComputedLedgerRow,
+  CreditTermDays,
   DashboardTotals,
   Dealer,
   DealerSummary,
@@ -98,6 +99,36 @@ export function getYesterdayISO(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function addDaysToISO(isoDate: string, days: number): string {
+  const clean = (isoDate || getTodayISO()).slice(0, 10);
+  const parts = clean.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return clean;
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function diffDaysISO(fromISO: string, toISO: string): number {
+  const f = fromISO.slice(0, 10).split('-').map(Number);
+  const t = toISO.slice(0, 10).split('-').map(Number);
+  if (f.length !== 3 || t.length !== 3 || f.some(Number.isNaN) || t.some(Number.isNaN)) {
+    return 0;
+  }
+  const fromUtc = Date.UTC(f[0], f[1] - 1, f[2]);
+  const toUtc = Date.UTC(t[0], t[1] - 1, t[2]);
+  return Math.round((toUtc - fromUtc) / 86400000);
+}
+
+export function inferCreditTerm(billDate: string, dueDate?: string): CreditTermDays {
+  if (!dueDate) return 0;
+  const diff = diffDaysISO(billDate, dueDate);
+  if (diff === 15) return 15;
+  if (diff === 30) return 30;
+  return 0;
+}
+
 export function formatDisplayDate(isoDate: string): string {
   if (!isoDate) return '—';
   const clean = isoDate.slice(0, 10);
@@ -189,6 +220,17 @@ export function computeDealerSummary(
   const totalPaid = roundCurrency(paymentSum);
   const remainingBalance = roundCurrency(totalBilled - totalPaid);
 
+  const todayISO = getTodayISO();
+  let remainingPaymentCredit = totalPaid;
+  if (opening > 0) {
+    const appliedToOpening = Math.min(opening, remainingPaymentCredit);
+    remainingPaymentCredit = roundCurrency(remainingPaymentCredit - appliedToOpening);
+  }
+
+  let overdueCount = 0;
+  let overdueAmount = 0;
+  let dueSoonCount = 0;
+
   const rows: ComputedLedgerRow[] = [];
   let running = 0;
 
@@ -207,6 +249,30 @@ export function computeDealerSummary(
   for (const entry of dealerEntries) {
     if (entry.type === 'bill') {
       running = roundCurrency(running + entry.amount);
+      const applied = Math.min(entry.amount, remainingPaymentCredit);
+      remainingPaymentCredit = roundCurrency(remainingPaymentCredit - applied);
+      const unpaidAmount = roundCurrency(Math.max(0, entry.amount - applied));
+      const isFullyPaid = unpaidAmount <= 0.005;
+
+      let isOverdue = false;
+      let daysOverdue = 0;
+      let isDueSoon = false;
+      let daysUntilDue: number | undefined;
+
+      if (!isFullyPaid && entry.dueDate) {
+        const diff = diffDaysISO(todayISO, entry.dueDate);
+        if (diff < 0) {
+          isOverdue = true;
+          daysOverdue = Math.abs(diff);
+          overdueCount += 1;
+          overdueAmount = roundCurrency(overdueAmount + unpaidAmount);
+        } else if (diff <= 3) {
+          isDueSoon = true;
+          daysUntilDue = diff;
+          dueSoonCount += 1;
+        }
+      }
+
       rows.push({
         id: entry.id,
         kind: 'bill',
@@ -215,6 +281,12 @@ export function computeDealerSummary(
         amount: entry.amount,
         runningBalance: running,
         entry,
+        unpaidAmount,
+        isFullyPaid,
+        isOverdue,
+        daysOverdue: isOverdue ? daysOverdue : undefined,
+        isDueSoon,
+        daysUntilDue,
       });
     } else {
       running = roundCurrency(running - entry.amount);
@@ -243,8 +315,9 @@ export function computeDealerSummary(
     lastActivityDate,
     billCount,
     paymentCount,
-    overdueCount: 0,
-    overdueAmount: 0,
+    overdueCount,
+    overdueAmount,
+    dueSoonCount,
     rows,
   };
 }
@@ -254,10 +327,14 @@ export function computeDashboardTotals(summaries: DealerSummary[]): DashboardTot
   let totalBillsAmount = 0;
   let totalPaidAmount = 0;
   let dealersWithPendingCount = 0;
+  let totalOverdueBillsCount = 0;
+  let totalDueSoonBillsCount = 0;
 
   for (const s of summaries) {
     totalBillsAmount += s.totalBilled;
     totalPaidAmount += s.totalPaid;
+    totalOverdueBillsCount += s.overdueCount;
+    totalDueSoonBillsCount += s.dueSoonCount;
     if (s.remainingBalance > 0.005) {
       totalRemainingPayable += s.remainingBalance;
       dealersWithPendingCount += 1;
@@ -270,7 +347,8 @@ export function computeDashboardTotals(summaries: DealerSummary[]): DashboardTot
     totalPaidAmount: roundCurrency(totalPaidAmount),
     dealersWithPendingCount,
     totalDealersCount: summaries.length,
-    totalOverdueBillsCount: 0,
+    totalOverdueBillsCount,
+    totalDueSoonBillsCount,
   };
 }
 
@@ -408,6 +486,27 @@ export function buildWhatsAppUrl(phone: string, text: string): string | null {
   const normalized = sanitizePhoneForWhatsApp(phone);
   if (!normalized) return null;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+}
+
+export function buildPaymentReceiptText(params: {
+  amount: number;
+  paymentMode: PaymentMode;
+  date: string;
+  remainingBalance: number;
+}): string {
+  const paidStr = formatINR(params.amount);
+  const modeStr = formatPaymentModeLabel(params.paymentMode);
+  const dateStr = formatDisplayDate(params.date);
+  const balStr = formatINR(Math.max(0, params.remainingBalance));
+  return `M.S. Toys & Gifts — Payment Receipt: Paid ${paidStr} via ${modeStr} on ${dateStr}. Remaining Balance: ${balStr}.`;
+}
+
+export function buildWhatsAppReceiptUrl(phone: string, text: string): string {
+  const normalized = sanitizePhoneForWhatsApp(phone);
+  if (normalized) {
+    return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+  }
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
 export function validateBackupPayload(
