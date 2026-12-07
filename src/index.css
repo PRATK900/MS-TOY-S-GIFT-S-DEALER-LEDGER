@@ -1,0 +1,390 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Plus Jakarta Sans", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Default Theme: Warm Ivory */
+  --app-canvas: #F5F2E9;
+  --app-canvas-bg:
+    radial-gradient(ellipse 85% 38% at 15% 0%, rgba(255, 250, 238, 0.9) 0%, rgba(245, 242, 233, 0) 70%),
+    radial-gradient(ellipse 80% 38% at 88% 4%, rgba(241, 236, 222, 0.72) 0%, rgba(245, 242, 233, 0) 68%),
+    linear-gradient(180deg, #F8F5EE 0%, #F5F2E9 38%, #F5F2E9 100%);
+  --app-outer-bg: #EAE5D9;
+  --app-border: #E6E1D6;
+  --app-subtle-surface: #F7F4EC;
+  --app-hero-bg: linear-gradient(
+    135deg,
+    #FFFFFF 0%,
+    #FDFBF6 44%,
+    #FBF7EE 78%,
+    #FFFFFF 100%
+  );
+  --app-dock-bg: rgba(255, 255, 255, 0.88);
+}
+
+[data-theme="matte-monochrome"] {
+  --app-canvas: #F4F4F5;
+  --app-canvas-bg: linear-gradient(180deg, #F8F8FA 0%, #F4F4F5 45%, #F4F4F5 100%);
+  --app-outer-bg: #E4E4E7;
+  --app-border: #E4E4E7;
+  --app-subtle-surface: #F4F4F5;
+  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #FAFAFB 52%, #F6F6F8 100%);
+  --app-dock-bg: rgba(255, 255, 255, 0.88);
+}
+
+[data-theme="mint-glow"] {
+  --app-canvas: #E3F3EA;
+  --app-canvas-bg:
+    radial-gradient(ellipse 88% 42% at 16% 0%, rgba(212, 242, 226, 0.95) 0%, rgba(227, 243, 234, 0) 70%),
+    linear-gradient(180deg, #DFF2E8 0%, #EAF7F0 42%, #F1F9F5 100%);
+  --app-outer-bg: #D5E9DE;
+  --app-border: #CEE5D8;
+  --app-subtle-surface: #EDF7F2;
+  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F4FBF7 52%, #EBF7F0 100%);
+  --app-dock-bg: rgba(255, 255, 255, 0.88);
+}
+
+[data-theme="cloud-blue"] {
+  --app-canvas: #E6F0FA;
+  --app-canvas-bg:
+    radial-gradient(ellipse 88% 42% at 16% 0%, rgba(216, 232, 252, 0.95) 0%, rgba(230, 240, 250, 0) 70%),
+    linear-gradient(180deg, #E2EEFB 0%, #ECF4FC 42%, #F2F7FC 100%);
+  --app-outer-bg: #D7E5F4;
+  --app-border: #D2E1F0;
+  --app-subtle-surface: #EEF4FB;
+  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F5F9FE 52%, #EDF4FC 100%);
+  --app-dock-bg: rgba(255, 255, 255, 0.88);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background-color: var(--app-canvas);
+  color: #1A2433;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Crisp vector precision for all UI icons and brand SVGs on Retina displays */
+svg {
+  shape-rendering: geometricPrecision;
+}
+
+/* 120fps ProMotion Native iOS Momentum Scrolling */
+.ios-scroll-y {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.ios-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Dedicated GPU layer promotion for 120fps ProMotion smoothness */
+.gpu-layer {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Virtualized off-screen paint skipping for transaction rows */
+.ios-row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+/* Desktop framing backdrop */
+.ios-outer-stage {
+  background-color: var(--app-outer-bg);
+  transition: background-color 260ms ease;
+}
+
+/* Theme-reactive canvas (defaults to Warm Ivory #F5F2E9) */
+.ios-pastel-canvas {
+  background-color: var(--app-canvas);
+  background-image: var(--app-canvas-bg);
+  transition: background-color 260ms ease;
+}
+
+/* Deep Midnight Navy primary button with subtle soft-navy shadow */
+.ios-btn-navy {
+  background-color: #203451;
+  color: #FFFFFF;
+  box-shadow:
+    0 10px 22px -10px rgba(32, 52, 81, 0.5),
+    0 2px 6px -2px rgba(32, 52, 81, 0.22);
+}
+
+.ios-btn-navy:hover {
+  background-color: #1B2D47;
+}
+
+/* True Apple-Style Frosted Glass Hero Balance Card */
+.ios-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-top-color: rgba(255, 255, 255, 0.98);
+  border-left-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    0 12px 32px rgba(15, 23, 42, 0.06);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Frosted Inner Glass Pills (Total Billed & Total Paid) */
+.ios-glass-inner-pill {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* Diffused Ambient Glow Orbs Behind Frosted Glass Hero Card */
+.ios-orb-peach {
+  background: radial-gradient(
+    circle,
+    rgba(254, 205, 211, 0.35) 0%,
+    rgba(254, 205, 211, 0.35) 55%,
+    rgba(254, 205, 211, 0) 100%
+  );
+  filter: blur(48px);
+  transform: translate3d(0, 0, 0);
+}
+
+.ios-orb-sky {
+  background: radial-gradient(
+    circle,
+    rgba(191, 219, 254, 0.35) 0%,
+    rgba(191, 219, 254, 0.35) 55%,
+    rgba(191, 219, 254, 0) 100%
+  );
+  filter: blur(48px);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Diagonal light-sheen sweep on Hero Card when totals update */
+@keyframes heroSheenSweep {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-hero-sheen {
+  will-change: transform, opacity;
+  animation: heroSheenSweep 780ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+/* Crisp elevated white card with warm-sand hairline border & soft diffused shadow */
+.ios-card {
+  background: #FFFFFF;
+  border: 1px solid var(--app-border);
+  box-shadow:
+    0 10px 26px -18px rgba(32, 52, 81, 0.11),
+    0 1.5px 4px -1px rgba(32, 52, 81, 0.04);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Frosted translucent white/ivory floating bottom navigation dock */
+.ios-dock {
+  background: var(--app-dock-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--app-border);
+  box-shadow:
+    0 16px 36px -14px rgba(32, 52, 81, 0.18),
+    0 3px 10px -2px rgba(32, 52, 81, 0.06);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Frosted backdrop blur for sheets & mini calendar */
+.ios-backdrop {
+  background: rgba(26, 36, 51, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: iosBackdropIn 220ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes iosBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iosSheetSpring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 44px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-ios-sheet {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: iosSheetSpring 340ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes iosPopoverSpring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-ios-popover {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  animation: iosPopoverSpring 260ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes iosRowFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-ios-row {
+  opacity: 0;
+  animation: iosRowFadeIn 300ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes iosToastDrop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-ios-toast {
+  will-change: transform, opacity;
+  animation: iosToastDrop 280ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-hero-card,
+  .animate-hero-sheen,
+  .ios-backdrop,
+  .animate-ios-sheet,
+  .animate-ios-popover,
+  .animate-ios-row,
+  .animate-ios-toast {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+}

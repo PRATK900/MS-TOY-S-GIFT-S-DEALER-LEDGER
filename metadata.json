@@ -1,0 +1,6 @@
+{
+  "name": "M.S. Toys & Gifts — Dealer Ledger",
+  "description": "Fast, responsive wholesale dealer ledger for M.S. Toys & Gifts to track purchase bills, payments, pending balances in Indian Rupees, WhatsApp summaries, and printable statements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

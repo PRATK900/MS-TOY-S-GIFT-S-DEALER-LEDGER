@@ -1,0 +1,535 @@
+import type {
+  BackupPayload,
+  BillEntry,
+  ComputedLedgerRow,
+  DashboardTotals,
+  Dealer,
+  DealerSummary,
+  LedgerEntry,
+  PaymentEntry,
+  PaymentMode,
+} from '../types/ledger';
+
+export const PAYMENT_MODES: PaymentMode[] = [
+  'UPI',
+  'Cash',
+  'Bank Transfer/NEFT',
+  'Cheque',
+];
+
+export function formatPaymentModeLabel(mode: PaymentMode): string {
+  if (mode === 'Bank Transfer/NEFT') return 'Bank/NEFT';
+  return mode;
+}
+
+const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
+  maximumFractionDigits: 0,
+});
+
+const inrDecimalFormatter = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export function formatINR(amount: number): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const isNeg = safe < 0;
+  const abs = Math.abs(safe);
+  const hasDecimals = Math.abs(abs - Math.round(abs)) > 0.004;
+  const formatted = hasDecimals
+    ? inrDecimalFormatter.format(abs)
+    : inrWholeFormatter.format(Math.round(abs));
+  return `${isNeg ? '-' : ''}₹${formatted}`;
+}
+
+export function formatCompactINR(amount: number): string {
+  const abs = Math.abs(Number.isFinite(amount) ? amount : 0);
+  if (abs >= 10000000) {
+    const val = (abs / 10000000).toFixed(1).replace(/\.0$/, '');
+    return `₹${val}Cr`;
+  }
+  if (abs >= 100000) {
+    const val = (abs / 100000).toFixed(1).replace(/\.0$/, '');
+    return `₹${val}L`;
+  }
+  if (abs >= 1000) {
+    const val = (abs / 1000).toFixed(1).replace(/\.0$/, '');
+    return `₹${val}k`;
+  }
+  return `₹${Math.round(abs)}`;
+}
+
+export function formatMaskedINR(
+  amount: number,
+  privacyMasked: boolean,
+  variant: 'hero' | 'regular' | 'compact' = 'regular',
+  signedPrefix: '' | '+' | '-' = ''
+): string {
+  if (privacyMasked) {
+    if (variant === 'hero') return '₹••••••';
+    if (variant === 'compact') return '₹•••';
+    return `${signedPrefix}₹••••`;
+  }
+  if (variant === 'compact') return formatCompactINR(amount);
+  return `${signedPrefix}${formatINR(amount)}`;
+}
+
+export function formatKeypadDigits(digits: string): string {
+  if (!digits) return '0';
+  const num = Number(digits);
+  if (!Number.isFinite(num)) return '0';
+  return inrWholeFormatter.format(num);
+}
+
+export function getTodayISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getYesterdayISO(): string {
+  const now = new Date();
+  now.setDate(now.getDate() - 1);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatDisplayDate(isoDate: string): string {
+  if (!isoDate) return '—';
+  const clean = isoDate.slice(0, 10);
+  const parts = clean.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return isoDate;
+  const [year, month, day] = parts;
+  const dt = new Date(year, month - 1, day);
+  return dt.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function formatRelativeDayLabel(isoDate: string, todayISO = getTodayISO()): string {
+  const clean = isoDate.slice(0, 10);
+  if (clean === todayISO) return 'Today';
+  if (clean === getYesterdayISO()) return 'Yesterday';
+  return formatDisplayDate(clean);
+}
+
+export function getDealerInitials(name: string): string {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[a-zA-Z0-9]/.test(w));
+  if (words.length === 0) return 'DL';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+const AVATAR_TONES = [
+  'bg-[#E6EFFC] text-[#1D3B72]',
+  'bg-[#E3F4EB] text-[#0E593F]',
+  'bg-[#F2ECFC] text-[#4C2A85]',
+  'bg-[#FCECF0] text-[#8A1C3E]',
+  'bg-[#FEF3E2] text-[#854D0E]',
+  'bg-[#E8F1F5] text-[#1E4A5C]',
+];
+
+export function getAvatarTone(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
+export function generateId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID().slice(0, 12)}`;
+  }
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function roundCurrency(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function computeDealerSummary(
+  dealer: Dealer,
+  allEntries: LedgerEntry[]
+): DealerSummary {
+  const dealerEntries = allEntries
+    .filter((entry) => entry.dealerId === dealer.id)
+    .sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      if (a.type !== b.type) return a.type === 'bill' ? -1 : 1;
+      return a.createdAt.localeCompare(b.createdAt);
+    });
+
+  let billSum = 0;
+  let paymentSum = 0;
+  let billCount = 0;
+  let paymentCount = 0;
+
+  for (const entry of dealerEntries) {
+    if (entry.type === 'bill') {
+      billSum += entry.amount;
+      billCount += 1;
+    } else {
+      paymentSum += entry.amount;
+      paymentCount += 1;
+    }
+  }
+
+  const opening = Math.max(0, Number(dealer.openingBalance) || 0);
+  const totalBilled = roundCurrency(opening + billSum);
+  const totalPaid = roundCurrency(paymentSum);
+  const remainingBalance = roundCurrency(totalBilled - totalPaid);
+
+  const rows: ComputedLedgerRow[] = [];
+  let running = 0;
+
+  if (opening > 0) {
+    running = roundCurrency(running + opening);
+    rows.push({
+      id: `opening_${dealer.id}`,
+      kind: 'opening',
+      date: dealer.createdAt.slice(0, 10),
+      createdAt: dealer.createdAt,
+      amount: opening,
+      runningBalance: running,
+    });
+  }
+
+  for (const entry of dealerEntries) {
+    if (entry.type === 'bill') {
+      running = roundCurrency(running + entry.amount);
+      rows.push({
+        id: entry.id,
+        kind: 'bill',
+        date: entry.date,
+        createdAt: entry.createdAt,
+        amount: entry.amount,
+        runningBalance: running,
+        entry,
+      });
+    } else {
+      running = roundCurrency(running - entry.amount);
+      rows.push({
+        id: entry.id,
+        kind: 'payment',
+        date: entry.date,
+        createdAt: entry.createdAt,
+        amount: entry.amount,
+        runningBalance: running,
+        entry,
+      });
+    }
+  }
+
+  const lastActivityDate =
+    dealerEntries.length > 0
+      ? dealerEntries[dealerEntries.length - 1].date
+      : dealer.createdAt.slice(0, 10);
+
+  return {
+    dealer,
+    totalBilled,
+    totalPaid,
+    remainingBalance,
+    lastActivityDate,
+    billCount,
+    paymentCount,
+    overdueCount: 0,
+    overdueAmount: 0,
+    rows,
+  };
+}
+
+export function computeDashboardTotals(summaries: DealerSummary[]): DashboardTotals {
+  let totalRemainingPayable = 0;
+  let totalBillsAmount = 0;
+  let totalPaidAmount = 0;
+  let dealersWithPendingCount = 0;
+
+  for (const s of summaries) {
+    totalBillsAmount += s.totalBilled;
+    totalPaidAmount += s.totalPaid;
+    if (s.remainingBalance > 0.005) {
+      totalRemainingPayable += s.remainingBalance;
+      dealersWithPendingCount += 1;
+    }
+  }
+
+  return {
+    totalRemainingPayable: roundCurrency(totalRemainingPayable),
+    totalBillsAmount: roundCurrency(totalBillsAmount),
+    totalPaidAmount: roundCurrency(totalPaidAmount),
+    dealersWithPendingCount,
+    totalDealersCount: summaries.length,
+    totalOverdueBillsCount: 0,
+  };
+}
+
+export interface ActivityFeedItem {
+  entry: LedgerEntry;
+  dealer: Dealer;
+}
+
+export interface GroupedActivitySection {
+  dateISO: string;
+  label: string;
+  items: ActivityFeedItem[];
+}
+
+export function buildGroupedActivity(
+  entries: LedgerEntry[],
+  dealers: Dealer[],
+  todayISO = getTodayISO()
+): GroupedActivitySection[] {
+  const dealerMap = new Map<string, Dealer>();
+  for (const d of dealers) dealerMap.set(d.id, d);
+
+  const sorted = [...entries]
+    .filter((e) => dealerMap.has(e.dealerId))
+    .sort((a, b) => {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+
+  const sections: GroupedActivitySection[] = [];
+  const sectionMap = new Map<string, GroupedActivitySection>();
+
+  for (const entry of sorted) {
+    const dealer = dealerMap.get(entry.dealerId);
+    if (!dealer) continue;
+    const key = entry.date.slice(0, 10);
+    let section = sectionMap.get(key);
+    if (!section) {
+      section = {
+        dateISO: key,
+        label: formatRelativeDayLabel(key, todayISO),
+        items: [],
+      };
+      sectionMap.set(key, section);
+      sections.push(section);
+    }
+    section.items.push({ entry, dealer });
+  }
+
+  return sections;
+}
+
+export function sanitizePhoneForWhatsApp(phone: string): string | null {
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  if (digits.length >= 11 && digits.length <= 15) return digits;
+  return null;
+}
+
+export function buildWhatsAppSummaryText(summary: DealerSummary): string {
+  const { dealer, totalBilled, totalPaid, remainingBalance, rows } = summary;
+  const todayFormatted = formatDisplayDate(getTodayISO());
+
+  const lines: string[] = [
+    '*M.S. Toys & Gifts — Dealer Statement*',
+    `Dealer: ${dealer.name}${dealer.contactPerson ? ` (${dealer.contactPerson})` : ''}`,
+    `Date: ${todayFormatted}`,
+    '',
+    `Total Billed: ${formatINR(totalBilled)}`,
+    `Total Paid: ${formatINR(totalPaid)}`,
+    remainingBalance > 0
+      ? `*Pending Balance: ${formatINR(remainingBalance)}*`
+      : remainingBalance < 0
+        ? `*Advance Credit: ${formatINR(Math.abs(remainingBalance))}*`
+        : '*Status: Settled (₹0)*',
+  ];
+
+  const recentEntries = rows
+    .filter((r) => r.kind === 'bill' || r.kind === 'payment')
+    .slice(-5)
+    .reverse();
+
+  if (recentEntries.length > 0) {
+    lines.push('', '*Recent Activity:*');
+    for (const row of recentEntries) {
+      if (row.kind === 'bill' && row.entry?.type === 'bill') {
+        const inv = row.entry.invoiceNumber ? ` #${row.entry.invoiceNumber}` : '';
+        lines.push(`• ${formatDisplayDate(row.date)} | Bill${inv}: +${formatINR(row.amount)}`);
+      } else if (row.kind === 'payment' && row.entry?.type === 'payment') {
+        lines.push(
+          `• ${formatDisplayDate(row.date)} | Paid (${formatPaymentModeLabel(row.entry.paymentMode)}): -${formatINR(row.amount)}`
+        );
+      }
+    }
+  }
+
+  lines.push('', '— M.S. Toys & Gifts');
+  return lines.join('\n');
+}
+
+export function buildShopPayablesSummaryText(
+  summaries: DealerSummary[],
+  totals: DashboardTotals
+): string {
+  const todayFormatted = formatDisplayDate(getTodayISO());
+  const pendingDealers = [...summaries]
+    .filter((s) => s.remainingBalance > 0.005)
+    .sort((a, b) => b.remainingBalance - a.remainingBalance);
+
+  const lines: string[] = [
+    '*M.S. Toys & Gifts — Pending Payables*',
+    `Date: ${todayFormatted}`,
+    '',
+    `*Total Remaining Payable: ${formatINR(totals.totalRemainingPayable)}*`,
+    `Total Billed: ${formatINR(totals.totalBillsAmount)}`,
+    `Total Paid: ${formatINR(totals.totalPaidAmount)}`,
+  ];
+
+  if (pendingDealers.length > 0) {
+    lines.push('', `*Pending Dealers (${pendingDealers.length}):*`);
+    for (const item of pendingDealers) {
+      lines.push(`• ${item.dealer.name}: ${formatINR(item.remainingBalance)}`);
+    }
+  } else {
+    lines.push('', 'All dealer accounts are settled (₹0).');
+  }
+
+  lines.push('', '— M.S. Toys & Gifts');
+  return lines.join('\n');
+}
+
+export function buildWhatsAppUrl(phone: string, text: string): string | null {
+  const normalized = sanitizePhoneForWhatsApp(phone);
+  if (!normalized) return null;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
+}
+
+export function validateBackupPayload(
+  raw: unknown
+): { valid: true; data: BackupPayload } | { valid: false; error: string } {
+  if (!raw || typeof raw !== 'object') {
+    return { valid: false, error: 'Backup file is empty or not a valid JSON object.' };
+  }
+
+  const candidate = raw as Record<string, unknown>;
+  if (!Array.isArray(candidate.dealers) || !Array.isArray(candidate.entries)) {
+    return {
+      valid: false,
+      error: 'Backup file is missing required "dealers" or "entries" lists.',
+    };
+  }
+
+  const dealers: Dealer[] = [];
+  const dealerIds = new Set<string>();
+
+  for (const item of candidate.dealers) {
+    if (!item || typeof item !== 'object') {
+      return { valid: false, error: 'Found an invalid dealer record inside the backup.' };
+    }
+    const d = item as Record<string, unknown>;
+    if (typeof d.id !== 'string' || !d.id.trim() || typeof d.name !== 'string' || !d.name.trim()) {
+      return { valid: false, error: 'Each dealer in the backup must have a valid ID and name.' };
+    }
+    const openingBalance = Number(d.openingBalance ?? 0);
+    if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+      return { valid: false, error: `Invalid opening balance for dealer "${d.name}".` };
+    }
+    dealerIds.add(d.id);
+    dealers.push({
+      id: d.id,
+      name: d.name.trim(),
+      contactPerson: typeof d.contactPerson === 'string' ? d.contactPerson.trim() : '',
+      phone: typeof d.phone === 'string' ? d.phone.trim() : '',
+      cityNotes: typeof d.cityNotes === 'string' ? d.cityNotes.trim() : '',
+      openingBalance: roundCurrency(openingBalance),
+      createdAt:
+        typeof d.createdAt === 'string' && d.createdAt ? d.createdAt : new Date().toISOString(),
+    });
+  }
+
+  const entries: LedgerEntry[] = [];
+  for (const item of candidate.entries) {
+    if (!item || typeof item !== 'object') {
+      return { valid: false, error: 'Found an invalid ledger entry inside the backup.' };
+    }
+    const e = item as Record<string, unknown>;
+    if (
+      typeof e.id !== 'string' ||
+      !e.id.trim() ||
+      typeof e.dealerId !== 'string' ||
+      !dealerIds.has(e.dealerId)
+    ) {
+      return {
+        valid: false,
+        error: 'A ledger entry references a missing or invalid dealer ID.',
+      };
+    }
+    const amount = Number(e.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { valid: false, error: 'Every bill and payment must have a positive amount.' };
+    }
+    const date =
+      typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)
+        ? e.date
+        : getTodayISO();
+    const createdAt =
+      typeof e.createdAt === 'string' && e.createdAt ? e.createdAt : new Date().toISOString();
+
+    if (e.type === 'bill') {
+      const bill: BillEntry = {
+        id: e.id,
+        dealerId: e.dealerId,
+        type: 'bill',
+        invoiceNumber: typeof e.invoiceNumber === 'string' ? e.invoiceNumber.trim() : '',
+        date,
+        dueDate:
+          typeof e.dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.dueDate)
+            ? e.dueDate
+            : undefined,
+        amount: roundCurrency(amount),
+        notes: typeof e.notes === 'string' ? e.notes.trim() : '',
+        createdAt,
+      };
+      entries.push(bill);
+    } else if (e.type === 'payment') {
+      const rawMode = typeof e.paymentMode === 'string' ? e.paymentMode : 'Cash';
+      const paymentMode: PaymentMode = PAYMENT_MODES.includes(rawMode as PaymentMode)
+        ? (rawMode as PaymentMode)
+        : 'Cash';
+      const payment: PaymentEntry = {
+        id: e.id,
+        dealerId: e.dealerId,
+        type: 'payment',
+        date,
+        amount: roundCurrency(amount),
+        paymentMode,
+        reference: typeof e.reference === 'string' ? e.reference.trim() : '',
+        notes: typeof e.notes === 'string' ? e.notes.trim() : '',
+        createdAt,
+      };
+      entries.push(payment);
+    } else {
+      return { valid: false, error: 'Unknown transaction type found in backup file.' };
+    }
+  }
+
+  return {
+    valid: true,
+    data: {
+      version: typeof candidate.version === 'number' ? candidate.version : 1,
+      app: 'M.S. Toys & Gifts — Dealer Ledger',
+      exportedAt:
+        typeof candidate.exportedAt === 'string'
+          ? candidate.exportedAt
+          : new Date().toISOString(),
+      dealers,
+      entries,
+    },
+  };
+}
