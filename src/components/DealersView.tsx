@@ -247,7 +247,7 @@ export function DealersView({
                 }}
                 whileHover={{ y: -2, scale: 1.015 }}
                 whileTap={{ scale: 0.975 }}
-                className="group ios-card ios-row-cv flex w-full cursor-pointer items-center gap-3.5 rounded-[22px] p-4 text-left"
+                className="group ios-card flex w-full cursor-pointer items-center gap-3.5 rounded-[22px] p-4 text-left"
               >
                 <span
                   className={`ios-circle-shadow flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white text-[13.5px] font-bold transition-transform duration-200 ease-out group-hover:scale-108 ${getAvatarTone(

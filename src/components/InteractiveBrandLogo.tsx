@@ -48,7 +48,7 @@ export function InteractiveBrandLogo() {
             src="/assets/aistudio/logo-horizontal_ba455130_ba455130.png"
             alt="M.S. Toys & Gifts"
             referrerPolicy="no-referrer"
-            className="gpu-layer h-[36px] w-auto max-w-[168px] object-contain object-left select-none sm:h-[40px] sm:max-w-[235px]"
+            className="gpu-layer h-[34px] w-auto max-w-[144px] object-contain object-left select-none sm:h-[40px] sm:max-w-[235px]"
           />
         </motion.div>
 

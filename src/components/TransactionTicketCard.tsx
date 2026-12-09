@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  ChevronRight,
   Landmark,
   Pencil,
   Share2,
@@ -81,98 +82,101 @@ export function TransactionTicketCard({
   const resolvedBadgeTone =
     subtitleBadgeTone ?? (variant === 'payment' ? 'payment' : variant === 'opening' ? 'neutral' : 'bill');
 
-  const cardContent = (
-    <div className="flex w-full flex-col">
-      {/* 1. Upper Section: Direction Icon + Full-Width Title/Meta + Amount/Status */}
-      <div className="flex items-center gap-3 rounded-t-[16px] bg-[var(--ticket-bg)] px-3.5 pt-3 pb-2">
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] ${
-            isPayment
-              ? 'bg-[#DDF5E8] text-[#059669]'
-              : isOpening
-                ? 'bg-slate-200/80 text-[#475569]'
-                : 'bg-[#FDE2E6] text-[#DC264B]'
-          }`}
-        >
-          {isPayment ? (
-            <ArrowDownLeft className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
-          ) : isOpening ? (
-            <Landmark className="h-[17px] w-[17px]" strokeWidth={2.1} aria-hidden="true" />
-          ) : (
-            <ArrowUpRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+  const secondaryNote = footerNote?.trim() || '';
+
+  const rowContent = (
+    <div className="flex w-full items-center gap-3.5">
+      {/* Left Circular Badge matching reference card */}
+      <span
+        className={`ios-circle-shadow flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white transition-transform duration-200 ease-out group-hover:scale-106 ${
+          isPayment
+            ? 'bg-[#DCF7EA] text-[#047857]'
+            : isOpening
+              ? 'bg-[var(--theme-accent-soft)] text-[var(--theme-accent-ink)]'
+              : 'bg-[#FFE4E9] text-[#C81E42]'
+        }`}
+      >
+        {isPayment ? (
+          <ArrowDownLeft className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden="true" />
+        ) : isOpening ? (
+          <Landmark className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
+        ) : (
+          <ArrowUpRight className="h-[19px] w-[19px]" strokeWidth={2.2} aria-hidden="true" />
+        )}
+      </span>
+
+      {/* Title & Single-Line Metadata */}
+      <div className="min-w-0 flex-1 text-left">
+        <p className="truncate font-display text-[15px] font-bold leading-snug text-[#132238]">
+          {title}
+        </p>
+        <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] leading-snug text-[#60728B]">
+          <span
+            className={`shrink-0 font-semibold ${
+              resolvedBadgeTone === 'payment'
+                ? 'text-[#059669]'
+                : resolvedBadgeTone === 'bill'
+                  ? 'text-[#DC264B]'
+                  : 'text-[#4E5F75]'
+            }`}
+          >
+            {subtitleBadge}
+          </span>
+          {subtitleMeta && (
+            <>
+              <span aria-hidden="true" className="shrink-0 text-[#B4C1D1]">
+                ·
+              </span>
+              <span
+                className={`shrink-0 ${
+                  subtitleMetaTone === 'danger'
+                    ? 'font-semibold text-[#DC264B]'
+                    : 'text-[#60728B]'
+                }`}
+              >
+                {subtitleMeta}
+              </span>
+            </>
           )}
-        </span>
+          {secondaryNote && (
+            <>
+              <span aria-hidden="true" className="shrink-0 text-[#B4C1D1]">
+                ·
+              </span>
+              <span className="truncate text-[#60728B]">{secondaryNote}</span>
+            </>
+          )}
+        </p>
+      </div>
 
-        <div className="min-w-0 flex-1 text-left">
-          <p className="truncate font-display text-[14px] font-bold leading-snug text-[#132238]">
-            {title}
-          </p>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] leading-snug text-[#60728B]">
-            <span
-              className={`shrink-0 font-semibold ${
-                resolvedBadgeTone === 'payment'
-                  ? 'text-[#059669]'
-                  : resolvedBadgeTone === 'bill'
-                    ? 'text-[#DC264B]'
-                    : 'text-[#4E5F75]'
-              }`}
-            >
-              {subtitleBadge}
-            </span>
-            {subtitleMeta && (
-              <>
-                <span aria-hidden="true" className="shrink-0 text-[#9CA3AF]">
-                  ·
-                </span>
-                <span
-                  className={`truncate ${
-                    subtitleMetaTone === 'danger'
-                      ? 'font-semibold text-[#DC264B]'
-                      : 'text-[#60728B]'
-                  }`}
-                >
-                  {subtitleMeta}
-                </span>
-              </>
-            )}
-          </p>
-        </div>
-
-        <div className="shrink-0 pl-2 text-right">
+      {/* Right-Aligned Amount, Status & Disclosure Chevron */}
+      <div className="flex shrink-0 items-center gap-1.5 pl-1 text-right">
+        <div>
           <p
-            className={`tabular-nums font-display text-[14.5px] font-bold leading-tight ${
+            className={`tabular-nums font-display text-[15px] font-bold leading-tight ${
               isPayment ? 'text-[#059669]' : isOpening ? 'text-[#132238]' : 'text-[#DC264B]'
             }`}
           >
             {amountText}
           </p>
-          <p className="tabular-nums mt-0.5 text-[11px] font-medium leading-tight text-[#60728B]">
+          <p className="tabular-nums mt-0.5 text-[11px] font-medium leading-tight text-[#8797AC]">
             {amountStatusLabel}
           </p>
         </div>
-      </div>
-
-      {/* 2. Horizontal Dashed Separation Line with Transparent Left & Right Side Notches */}
-      <div
-        aria-hidden="true"
-        className="ticket-perf-row-theme relative z-[1] -my-[0.5px] flex h-[16px] w-full items-center px-[14px]"
-      >
-        <div className="w-full border-t-[1.5px] border-dashed border-[var(--ticket-perf)]" />
-      </div>
-
-      {/* 3. Lower Stub: Quiet Note / Reference */}
-      <div className="flex items-center rounded-b-[16px] bg-[var(--ticket-bg)] px-3.5 pt-1.5 pb-2.5">
-        <p className="min-w-0 flex-1 truncate text-left text-[11.5px] font-medium leading-snug text-[#60728B]">
-          {footerNote || (isOpening ? 'Opening balance' : isPayment ? 'Payment recorded' : 'Purchase bill added')}
-        </p>
+        {interactive && (
+          <ChevronRight
+            className="h-4 w-4 shrink-0 text-[#B4C1D1] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#60728B]"
+            aria-hidden="true"
+          />
+        )}
       </div>
     </div>
   );
 
   if (!interactive) {
     return (
-      <div className="ticket-card-shadow flex w-full items-stretch rounded-[16px]">
-        {cardContent}
+      <div className="tx-ledger-card flex w-full items-center rounded-[22px] p-4">
+        {rowContent}
       </div>
     );
   }
@@ -242,13 +246,11 @@ export function TransactionTicketCard({
           });
         }
       }}
-      className={`ticket-touch-card flex w-full cursor-pointer items-stretch rounded-[16px] select-none transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 active:scale-[0.985] ${
-        isMenuActive
-          ? 'ticket-card-shadow-active scale-[0.99]'
-          : 'ticket-card-shadow'
+      className={`group ticket-touch-card tx-ledger-card tx-ledger-card-interactive flex w-full cursor-pointer items-center rounded-[22px] p-4 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-accent)] focus-visible:ring-offset-2 active:scale-[0.975] ${
+        isMenuActive ? 'scale-[0.985] bg-[var(--app-ivory-hover)]' : ''
       }`}
     >
-      {cardContent}
+      {rowContent}
     </div>
   );
 }

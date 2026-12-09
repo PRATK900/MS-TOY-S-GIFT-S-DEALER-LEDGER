@@ -394,7 +394,7 @@ export function DealerDetailView({
               </p>
             </div>
           ) : (
-            <div className="mt-4 flex flex-col gap-[10px]">
+            <div className="mt-4 flex flex-col gap-3">
               {orderedRows.map((row, idx) => {
                 const isOpening = row.kind === 'opening';
                 const isBill = row.kind === 'bill' && row.entry?.type === 'bill';
@@ -411,7 +411,7 @@ export function DealerDetailView({
                     <div
                       key={row.id}
                       style={{ animationDelay: `${Math.min(idx, 8) * 26}ms` }}
-                      className="animate-ios-row ios-row-cv"
+                      className="animate-ios-row"
                     >
                       <TransactionTicketCard
                         variant="opening"
@@ -468,7 +468,7 @@ export function DealerDetailView({
                   <div
                     key={row.id}
                     style={{ animationDelay: `${Math.min(idx, 8) * 26}ms` }}
-                    className="animate-ios-row ios-row-cv"
+                    className="animate-ios-row"
                   >
                     <TransactionTicketCard
                       variant={isPayment ? 'payment' : 'bill'}

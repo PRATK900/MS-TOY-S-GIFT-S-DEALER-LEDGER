@@ -20,9 +20,10 @@
   --app-outer-bg: #F4F8FF;
   --app-border: #E2ECF7;
   --app-subtle-surface: #F6F9FD;
-  --app-ivory: #FAF8F2;
-  --app-ivory-hover: #F5F1E7;
-  --app-ivory-border: #ECE7DA;
+  --app-ivory: #F3F7FE;
+  --app-ivory-hover: #E9F1FD;
+  --app-ivory-border: #DFEBFA;
+  --app-progress-track: #E5EFFD;
   --app-row-surface: #F8FAFD;
   --app-row-hover: #F2F6FC;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -38,8 +39,6 @@
   --theme-accent-soft: #DCEAFE;
   --theme-accent-soft-hover: #CEE2FE;
   --theme-accent-ink: #1D4ED8;
-  --ticket-bg: #F3F7FE;
-  --ticket-perf: #CBDDF7;
 }
 
 [data-theme="warm-ivory"] {
@@ -52,9 +51,10 @@
   --app-outer-bg: #FAF7F2;
   --app-border: #E7E1D4;
   --app-subtle-surface: #F8F5EE;
-  --app-ivory: #F8F5EC;
-  --app-ivory-hover: #F2EDE0;
-  --app-ivory-border: #E8E1D3;
+  --app-ivory: #FAF5E8;
+  --app-ivory-hover: #F4ECDA;
+  --app-ivory-border: #EAE0C8;
+  --app-progress-track: #F2E9D5;
   --app-row-surface: #FAF8F3;
   --app-row-hover: #F4EFE4;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -70,8 +70,6 @@
   --theme-accent-soft: #FDECC8;
   --theme-accent-soft-hover: #FBE2AE;
   --theme-accent-ink: #854D0E;
-  --ticket-bg: #FAF5E8;
-  --ticket-perf: #DDD2B6;
 }
 
 [data-theme="matte-monochrome"] {
@@ -84,9 +82,10 @@
   --app-outer-bg: #F6F7F8;
   --app-border: #E4E4E7;
   --app-subtle-surface: #F6F7FA;
-  --app-ivory: #F8F8F6;
-  --app-ivory-hover: #F1F1EE;
-  --app-ivory-border: #E6E7EB;
+  --app-ivory: #F4F5F7;
+  --app-ivory-hover: #ECEEF2;
+  --app-ivory-border: #E2E5EB;
+  --app-progress-track: #E7EBEF;
   --app-row-surface: #F7F8FA;
   --app-row-hover: #EFF2F6;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -102,8 +101,6 @@
   --theme-accent-soft: #E4E4E7;
   --theme-accent-soft-hover: #D4D4D8;
   --theme-accent-ink: #18181B;
-  --ticket-bg: #F4F5F7;
-  --ticket-perf: #D4D6DC;
 }
 
 [data-theme="mint-glow"] {
@@ -116,9 +113,10 @@
   --app-outer-bg: #F2FBF7;
   --app-border: #D5E9DE;
   --app-subtle-surface: #F1F9F4;
-  --app-ivory: #F8FAF5;
-  --app-ivory-hover: #EFF5EC;
-  --app-ivory-border: #DCECE2;
+  --app-ivory: #EFFAF4;
+  --app-ivory-hover: #E3F6EC;
+  --app-ivory-border: #D2EEDF;
+  --app-progress-track: #E1F4EA;
   --app-row-surface: #F4FAF6;
   --app-row-hover: #EBF6EF;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -134,8 +132,6 @@
   --theme-accent-soft: #D1FAE5;
   --theme-accent-soft-hover: #BCEFD6;
   --theme-accent-ink: #047857;
-  --ticket-bg: #EFFAF4;
-  --ticket-perf: #C2E5D3;
 }
 
 [data-theme="blush-rose"] {
@@ -148,9 +144,10 @@
   --app-outer-bg: #FDF4F6;
   --app-border: #F2DCE2;
   --app-subtle-surface: #FCF6F8;
-  --app-ivory: #FBF7F6;
-  --app-ivory-hover: #F5ECEA;
-  --app-ivory-border: #EEDFE1;
+  --app-ivory: #FDF3F6;
+  --app-ivory-hover: #FCE8EE;
+  --app-ivory-border: #F5DAE2;
+  --app-progress-track: #F8E5EB;
   --app-row-surface: #FCF8F9;
   --app-row-hover: #F7EFF2;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -166,8 +163,6 @@
   --theme-accent-soft: #FFE4EA;
   --theme-accent-soft-hover: #FFD2DC;
   --theme-accent-ink: #BE123C;
-  --ticket-bg: #FDF3F6;
-  --ticket-perf: #F0CBD5;
 }
 
 [data-theme="soft-lavender"] {
@@ -180,9 +175,10 @@
   --app-outer-bg: #F6F4FD;
   --app-border: #E5DFF5;
   --app-subtle-surface: #F8F6FE;
-  --app-ivory: #FAF8FC;
-  --app-ivory-hover: #F2EEF9;
-  --app-ivory-border: #E7E1F2;
+  --app-ivory: #F5F2FD;
+  --app-ivory-hover: #ECE6FB;
+  --app-ivory-border: #E0D7F7;
+  --app-progress-track: #EAE4FA;
   --app-row-surface: #F9F8FD;
   --app-row-hover: #F1EEFB;
   --app-dock-bg: rgba(255, 255, 255, 0.96);
@@ -198,8 +194,6 @@
   --theme-accent-soft: #EDE9FE;
   --theme-accent-soft-hover: #DDD6FE;
   --theme-accent-ink: #6D28D9;
-  --ticket-bg: #F5F2FD;
-  --ticket-perf: #D7CCF7;
 }
 
 html,
@@ -276,11 +270,7 @@ svg {
   -webkit-backface-visibility: hidden;
 }
 
-/* Virtualized off-screen paint skipping for transaction rows */
-.ios-row-cv {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
-}
+/* Allow raised matte shadows on list cards to render cleanly without paint-containment clipping */
 
 /* Desktop framing backdrop */
 .ios-outer-stage {
@@ -336,10 +326,10 @@ svg {
   }
 }
 
-/* Warm Ivory Recessed Inner Summary Tile (Total Billed & Total Paid) */
+/* Theme-Matched Recessed Inner Summary Tile (Total Billed & Total Paid) */
 .ios-glass-inner-pill {
   background: var(--app-ivory);
-  border: none;
+  border: 1px solid var(--app-ivory-border);
 }
 
 /* Soft Warm Ivory Card / Sub-panel */
@@ -356,6 +346,31 @@ svg {
 
 .ios-row-surface:hover {
   background: var(--app-row-hover);
+}
+
+/* Theme-Tinted Matte Neumorphic Record Card (matches Dealer card silhouette, zero outline) */
+.tx-ledger-card {
+  background: var(--app-ivory);
+  border: none;
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.94),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.11),
+    1.5px 1.5px 3px -1px rgba(15, 23, 42, 0.06),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.9);
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tx-ledger-card-interactive:hover {
+  background: var(--app-ivory-hover);
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.96),
+    5px 7px 12px -2px rgba(15, 23, 42, 0.14),
+    2px 2px 4px -1px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.94);
 }
 
 /* Sharp matte neumorphic shadow for circular dealer avatars & badges */
@@ -554,28 +569,6 @@ svg {
   background-size: 51% 100%, 51% 100%;
   background-position: left center, right center;
   background-repeat: no-repeat;
-}
-
-/* Horizontal Transaction Ticket Perforation Row with Left & Right Rounded Side Notches */
-.ticket-perf-row-theme {
-  background-image:
-    radial-gradient(circle 7.5px at 0% 50%, transparent 7px, var(--ticket-bg) 7.5px),
-    radial-gradient(circle 7.5px at 100% 50%, transparent 7px, var(--ticket-bg) 7.5px);
-  background-size: 51% 100%, 51% 100%;
-  background-position: left center, right center;
-  background-repeat: no-repeat;
-}
-
-.ticket-card-shadow {
-  filter:
-    drop-shadow(0 1px 2px rgba(15, 23, 42, 0.06))
-    drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.12));
-}
-
-.ticket-card-shadow-active {
-  filter:
-    drop-shadow(0 6px 14px rgba(15, 23, 42, 0.14))
-    drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.18));
 }
 
 .ticket-touch-card {

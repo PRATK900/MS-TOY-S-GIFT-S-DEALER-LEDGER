@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   IndianRupee,
+  Lock,
   Plus,
   Search,
   Settings2,
@@ -51,9 +52,11 @@ interface HomeViewProps {
   privacyMasked: boolean;
   showBackupReminder?: boolean;
   showInstallButton?: boolean;
+  showLockButton?: boolean;
   onTogglePrivacy: () => void;
   onOpenSearch: () => void;
   onOpenInstall?: () => void;
+  onLockApp?: () => void;
   onOpenBackup: () => void;
   onOpenAddBill: () => void;
   onOpenPayBill: () => void;
@@ -88,9 +91,11 @@ export function HomeView({
   privacyMasked,
   showBackupReminder = false,
   showInstallButton = false,
+  showLockButton = false,
   onTogglePrivacy,
   onOpenSearch,
   onOpenInstall,
+  onLockApp,
   onOpenBackup,
   onOpenAddBill,
   onOpenPayBill,
@@ -221,7 +226,21 @@ export function HomeView({
       >
         <InteractiveBrandLogo />
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {showLockButton && onLockApp && (
+            <motion.button
+              type="button"
+              onClick={onLockApp}
+              aria-label="Lock app with 4-digit PIN"
+              title="Lock App"
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.91 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+              className="ios-icon-btn flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[#132238]"
+            >
+              <Lock className="h-[17px] w-[17px]" strokeWidth={2.1} aria-hidden="true" />
+            </motion.button>
+          )}
           {showInstallButton && onOpenInstall && (
             <motion.button
               type="button"
@@ -344,7 +363,7 @@ export function HomeView({
                   aria-valuenow={Math.round(paidPercent)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="h-[9px] w-full overflow-hidden rounded-full bg-[#EAF1FA]"
+                  className="h-[9px] w-full overflow-hidden rounded-full bg-[var(--app-progress-track)]"
                 >
                   <motion.div
                     initial={{ width: '0%' }}
@@ -613,7 +632,7 @@ export function HomeView({
                   <p className="mb-2 pl-1 text-[11.5px] font-semibold text-[#8797AC]">
                     {group.label}
                   </p>
-                  <div className="flex flex-col gap-[10px]">
+                  <div className="flex flex-col gap-3">
                     {group.items.map(({ entry, dealer }) => {
                       const isBill = entry.type === 'bill';
                       const rowIndex = runningRowIndex;
@@ -640,7 +659,7 @@ export function HomeView({
                         <div
                           key={entry.id}
                           style={{ animationDelay: `${Math.min(rowIndex, 7) * 28}ms` }}
-                          className="animate-ios-row ios-row-cv"
+                          className="animate-ios-row"
                         >
                           <TransactionTicketCard
                             variant={isBill ? 'bill' : 'payment'}

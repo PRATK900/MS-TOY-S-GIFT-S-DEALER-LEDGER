@@ -14,6 +14,8 @@ import {
   type BillSubmitPayload,
   type PaymentSubmitPayload,
 } from './components/KeypadSheets';
+import { PasscodeLockScreen } from './components/PasscodeLockScreen';
+import { PasscodeSetupSheet, type PasscodeSheetMode } from './components/PasscodeSetupSheet';
 import { PaymentTicketSheet, type PaymentTicketData } from './components/PaymentTicketSheet';
 import { PrintStatement } from './components/PrintStatement';
 import { PWAInstallSheet } from './components/PWAInstallSheet';
@@ -42,6 +44,7 @@ import type {
 } from './types/ledger';
 import { APP_THEMES, type AppThemeId, isAppThemeId } from './types/theme';
 import {
+  AUTO_BACKUP_DB_NAME,
   type AutoBackupReason,
   type AutoBackupSummary,
   computeBackupFingerprint,
@@ -62,6 +65,13 @@ import {
   roundCurrency,
   validateBackupPayload,
 } from './utils/ledgerMath';
+import {
+  type AutoLockOption,
+  clearPasscode,
+  loadPasscodeRecord,
+  type PasscodeRecord,
+  updateAutoLockOption,
+} from './utils/passcodeStore';
 import { isIOSStandaloneMode, type PdfPageSize } from './utils/statementExport';
 
 const STORAGE_KEY = 'ms_toys_dealer_ledger_v1';
@@ -227,6 +237,14 @@ export default function App() {
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [statementPreviewOpen, setStatementPreviewOpen] = useState(false);
   const [pdfPageSize, setPdfPageSize] = useState<PdfPageSize>(() => loadInitialPdfPageSize());
+
+  // 4-Digit PIN Lock state (unlocked state stays strictly in memory)
+  const [passcodeRecord, setPasscodeRecord] = useState<PasscodeRecord | null>(() =>
+    loadPasscodeRecord()
+  );
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => !loadPasscodeRecord());
+  const [passcodeSheetMode, setPasscodeSheetMode] = useState<PasscodeSheetMode | null>(null);
+  const hiddenAtRef = useRef<number | null>(null);
 
   const [deletingDealer, setDeletingDealer] = useState<Dealer | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<LedgerEntry | null>(null);
@@ -1073,7 +1091,96 @@ export default function App() {
     }
   }
 
+  // Auto-lock when leaving the app / switching tabs based on user's Auto-Lock setting
+  useEffect(() => {
+    if (!passcodeRecord || !isUnlocked || passcodeRecord.autoLockMinutes === -1) return;
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+      } else if (document.visibilityState === 'visible') {
+        const hiddenAt = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (hiddenAt !== null && passcodeRecord) {
+          const elapsedMs = Date.now() - hiddenAt;
+          const thresholdMs = passcodeRecord.autoLockMinutes * 60 * 1000;
+          if (elapsedMs >= thresholdMs) {
+            setIsUnlocked(false);
+          }
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [passcodeRecord, isUnlocked]);
+
+  function handleLockNow() {
+    if (!passcodeRecord) return;
+    setBackupSheetOpen(false);
+    setPasscodeSheetMode(null);
+    setIsUnlocked(false);
+  }
+
+  function handleChangeAutoLock(minutes: AutoLockOption) {
+    const updated = updateAutoLockOption(minutes);
+    if (updated) {
+      setPasscodeRecord(updated);
+      const label =
+        minutes === 0
+          ? 'Instant'
+          : minutes === -1
+            ? 'Manual only'
+            : `${minutes} min`;
+      pushToast(`✓ Auto-lock set to ${label}`, 'success');
+    }
+  }
+
+  function handleEmergencyEraseAndReset() {
+    clearPasscode();
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LAST_BACKUP_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      if (typeof indexedDB !== 'undefined') {
+        indexedDB.deleteDatabase(AUTO_BACKUP_DB_NAME);
+      }
+    } catch {
+      // Ignore IndexedDB errors
+    }
+    setLedger({ dealers: [], entries: [] });
+    setBackupHistory([]);
+    setLastBackupAt(null);
+    setActiveDealerId(null);
+    setPasscodeRecord(null);
+    setIsUnlocked(true);
+    pushToast('PIN lock removed and local ledger cleared', 'neutral');
+  }
+
   const isEmpty = ledger.dealers.length === 0 && ledger.entries.length === 0;
+  const isAppLocked = Boolean(passcodeRecord) && !isUnlocked;
+
+  if (isAppLocked) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <PasscodeLockScreen
+          onUnlock={() => {
+            setPasscodeRecord(loadPasscodeRecord());
+            setIsUnlocked(true);
+          }}
+          onRecoveredUnlock={() => {
+            setPasscodeRecord(null);
+            setIsUnlocked(true);
+            pushToast('✓ Unlocked with recovery word — PIN removed', 'success');
+          }}
+          onEmergencyEraseAndReset={handleEmergencyEraseAndReset}
+        />
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1137,9 +1244,11 @@ export default function App() {
                         privacyMasked={privacyMasked}
                         showBackupReminder={showBackupReminder}
                         showInstallButton={!isInstalled}
+                        showLockButton={Boolean(passcodeRecord)}
                         onTogglePrivacy={() => setPrivacyMasked((prev) => !prev)}
                         onOpenSearch={() => setSearchSheetOpen(true)}
                         onOpenInstall={() => setInstallSheetOpen(true)}
+                        onLockApp={handleLockNow}
                         onOpenBackup={() => setBackupSheetOpen(true)}
                         onOpenAddBill={() => {
                           setEditingBill(null);
@@ -1354,6 +1463,15 @@ export default function App() {
             backupStatusNote={backupStatusNote}
             lastBackupAt={lastBackupAt}
             backupHistory={backupHistory}
+            passcodeEnabled={Boolean(passcodeRecord)}
+            passcodeHasRecovery={Boolean(passcodeRecord?.recoveryHash)}
+            autoLockMinutes={passcodeRecord?.autoLockMinutes ?? 1}
+            onTogglePasscode={(enabled) =>
+              setPasscodeSheetMode(enabled ? 'setup' : 'disable')
+            }
+            onChangePasscode={() => setPasscodeSheetMode('change')}
+            onChangeAutoLock={handleChangeAutoLock}
+            onLockNow={handleLockNow}
             onToggleAutoBackup={handleToggleAutoBackup}
             onRestoreLatestBackup={() => void handleRestoreLatestBackup()}
             onRestoreBackupVersion={(id) => void handleRestoreBackupVersion(id)}
@@ -1368,6 +1486,32 @@ export default function App() {
             onLoadDemoData={handleLoadDemoData}
             onInstallFeedback={(msg, tone = 'success') => pushToast(msg, tone)}
             onClose={() => setBackupSheetOpen(false)}
+          />
+        )}
+
+        {passcodeSheetMode && (
+          <PasscodeSetupSheet
+            mode={passcodeSheetMode}
+            onComplete={({ mode, hasRecoveryWord }) => {
+              setPasscodeSheetMode(null);
+              if (mode === 'disable') {
+                setPasscodeRecord(null);
+                setIsUnlocked(true);
+                pushToast('4-digit PIN lock turned off', 'neutral');
+              } else {
+                setPasscodeRecord(loadPasscodeRecord());
+                setIsUnlocked(true);
+                pushToast(
+                  mode === 'change'
+                    ? '✓ 4-digit PIN updated'
+                    : hasRecoveryWord
+                      ? '✓ 4-digit PIN & recovery word enabled'
+                      : '✓ 4-digit PIN lock enabled',
+                  'success'
+                );
+              }
+            }}
+            onClose={() => setPasscodeSheetMode(null)}
           />
         )}
 

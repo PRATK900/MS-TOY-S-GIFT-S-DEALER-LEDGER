@@ -8,6 +8,8 @@ import {
   Copy,
   Download,
   History,
+  KeyRound,
+  Lock,
   MessageCircle,
   Palette,
   Printer,
@@ -29,6 +31,7 @@ import type {
 } from '../types/ledger';
 import { APP_THEMES, type AppThemeId } from '../types/theme';
 import type { AutoBackupReason, AutoBackupSummary } from '../utils/autoBackupStore';
+import type { AutoLockOption } from '../utils/passcodeStore';
 import {
   buildShopPayablesSummaryText,
   buildWhatsAppSummaryText,
@@ -395,6 +398,13 @@ interface BackupSettingsSheetProps {
   backupStatusNote: string;
   lastBackupAt: string | null;
   backupHistory: AutoBackupSummary[];
+  passcodeEnabled: boolean;
+  passcodeHasRecovery: boolean;
+  autoLockMinutes: AutoLockOption;
+  onTogglePasscode: (enabled: boolean) => void;
+  onChangePasscode: () => void;
+  onChangeAutoLock: (minutes: AutoLockOption) => void;
+  onLockNow: () => void;
   onToggleAutoBackup: (enabled: boolean) => void;
   onRestoreLatestBackup: () => void;
   onRestoreBackupVersion: (backupId: string) => void;
@@ -419,6 +429,13 @@ export function BackupSettingsSheet({
   backupStatusNote,
   lastBackupAt,
   backupHistory,
+  passcodeEnabled,
+  passcodeHasRecovery,
+  autoLockMinutes,
+  onTogglePasscode,
+  onChangePasscode,
+  onChangeAutoLock,
+  onLockNow,
   onToggleAutoBackup,
   onRestoreLatestBackup,
   onRestoreBackupVersion,
@@ -602,6 +619,110 @@ export function BackupSettingsSheet({
             Stored locally in this browser&apos;s IndexedDB. Clearing all browser site data will
             remove both ledger records and local automatic backups.
           </p>
+        </div>
+
+        {/* 4-Digit PIN Passcode Lock Panel */}
+        <div className="ios-ivory-panel rounded-[24px] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
+                  passcodeEnabled
+                    ? 'bg-[var(--theme-accent-soft)] text-[var(--theme-accent-ink)]'
+                    : 'bg-slate-200/70 text-[#475569]'
+                }`}
+              >
+                <Lock className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[#132238]">4-Digit PIN Lock</p>
+                <p className="text-[11.5px] font-medium text-[#60728B]">
+                  {passcodeEnabled
+                    ? passcodeHasRecovery
+                      ? 'Active · Recovery word saved'
+                      : 'Active · Required when opening app'
+                    : 'Off · Protect dealer balances with a 4-digit PIN'}
+                </p>
+              </div>
+            </div>
+
+            <LiquidGlassSwitch
+              checked={passcodeEnabled}
+              onChange={(next) => {
+                onClose();
+                onTogglePasscode(next);
+              }}
+              ariaLabel="Toggle 4-Digit PIN Lock"
+            />
+          </div>
+
+          {passcodeEnabled && (
+            <div className="mt-3.5 space-y-3">
+              <div>
+                <p className="mb-1.5 text-[11.5px] font-semibold text-[#60728B]">
+                  Auto-Lock When Away
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label="Auto-lock timing"
+                  className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06)]"
+                >
+                  {(
+                    [
+                      { value: 0, label: 'Instant' },
+                      { value: 1, label: '1 min' },
+                      { value: 5, label: '5 min' },
+                      { value: -1, label: 'Manual' },
+                    ] as const
+                  ).map((option) => {
+                    const selected = autoLockMinutes === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => onChangeAutoLock(option.value)}
+                        className={`min-h-[34px] cursor-pointer rounded-[10px] px-2 text-[11.5px] font-bold whitespace-nowrap transition-colors ${
+                          selected
+                            ? 'bg-[var(--theme-accent)] text-white shadow-xs'
+                            : 'text-[#5A6B82] hover:bg-slate-50 hover:text-[#132238]'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onChangePasscode();
+                  }}
+                  className="ms-btn-secondary flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-[#475569]" aria-hidden="true" />
+                  <span>Change PIN</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onLockNow();
+                  }}
+                  className="ms-btn-primary flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[12.5px] font-bold"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Lock Now</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Background Theme Presets */}

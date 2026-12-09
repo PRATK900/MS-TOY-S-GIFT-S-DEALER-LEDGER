@@ -256,7 +256,7 @@ export function HistoryView({
               <p className="mb-2 pl-1 text-[11.5px] font-semibold text-[#8797AC]">
                 {group.label}
               </p>
-              <div className="flex flex-col gap-[10px]">
+              <div className="flex flex-col gap-3">
                 {group.items.map(({ entry, dealer }) => {
                   const isBill = entry.type === 'bill';
                   const idx = rowCounter;
@@ -283,7 +283,7 @@ export function HistoryView({
                     <div
                       key={entry.id}
                       style={{ animationDelay: `${Math.min(idx, 10) * 26}ms` }}
-                      className="animate-ios-row ios-row-cv"
+                      className="animate-ios-row"
                     >
                       <TransactionTicketCard
                         variant={isBill ? 'bill' : 'payment'}
