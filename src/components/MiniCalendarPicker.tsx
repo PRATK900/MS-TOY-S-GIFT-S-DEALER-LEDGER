@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDisplayDate, getTodayISO, getYesterdayISO } from '../utils/ledgerMath';
 
@@ -11,7 +12,7 @@ interface MiniCalendarPickerProps {
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const POPOVER_WIDTH = 272;
-const POPOVER_ESTIMATED_HEIGHT = 316;
+const POPOVER_ESTIMATED_HEIGHT = 336;
 
 function parseISODate(iso: string): { year: number; month: number; day: number } {
   const clean = iso.slice(0, 10);
@@ -61,12 +62,20 @@ export function MiniCalendarPicker({
         Math.min(preferredLeft, window.innerWidth - POPOVER_WIDTH - margin)
       );
 
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const top =
-        spaceBelow >= POPOVER_ESTIMATED_HEIGHT + 12
-          ? rect.bottom + 8
-          : Math.max(margin, rect.top - POPOVER_ESTIMATED_HEIGHT - 8);
+      const spaceBelow = window.innerHeight - rect.bottom - margin;
+      const spaceAbove = rect.top - margin;
+      const maxTop = Math.max(margin, window.innerHeight - POPOVER_ESTIMATED_HEIGHT - margin);
 
+      let preferredTop: number;
+      if (spaceBelow >= POPOVER_ESTIMATED_HEIGHT + 8) {
+        preferredTop = rect.bottom + 8;
+      } else if (spaceAbove >= POPOVER_ESTIMATED_HEIGHT + 8) {
+        preferredTop = rect.top - POPOVER_ESTIMATED_HEIGHT - 8;
+      } else {
+        preferredTop = (window.innerHeight - POPOVER_ESTIMATED_HEIGHT) / 2;
+      }
+
+      const top = Math.max(margin, Math.min(preferredTop, maxTop));
       setCoords({ top, left: clampedLeft });
     }
     setOpen(true);
@@ -143,41 +152,41 @@ export function MiniCalendarPicker({
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`flex h-10 w-full items-center justify-between gap-2 rounded-full border px-3.5 text-[13px] font-semibold text-[#1A2433] transition-colors focus:outline-none ${
-          open
-            ? 'border-[#203451] bg-white'
-            : 'border-[var(--app-border)] bg-[var(--app-subtle-surface)] hover:bg-white'
+        className={`flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-full px-3.5 text-[13px] font-semibold text-[#0F172A] transition-colors focus:outline-none ${
+          open ? 'bg-[#F1F5F9]' : 'bg-[#F8FAFC] hover:bg-[#F1F5F9]'
         }`}
       >
         <span className="tabular-nums truncate">{formatDisplayDate(value || todayISO)}</span>
         <Calendar className="h-3.5 w-3.5 shrink-0 text-[#64748B]" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div
-          className="ios-backdrop fixed inset-0 z-[70]"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            role="dialog"
-            aria-label="Choose date"
-            style={{ top: coords.top, left: coords.left, width: POPOVER_WIDTH }}
-            className="animate-ios-popover fixed rounded-[20px] border border-[var(--app-border)] bg-[#FFFFFF] p-3.5 shadow-[0_20px_50px_-14px_rgba(32,52,81,0.28),0_2px_8px_rgba(32,52,81,0.06)]"
+            className="ios-backdrop fixed inset-0 z-[90]"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpen(false);
+            }}
           >
+            <div
+              role="dialog"
+              aria-label="Choose date"
+              style={{ top: coords.top, left: coords.left, width: POPOVER_WIDTH }}
+              className="animate-ios-popover fixed max-h-[calc(100dvh-24px)] overflow-y-auto rounded-[22px] bg-[#FFFFFF] p-4 shadow-[0_22px_54px_-16px_rgba(15,23,42,0.22),0_4px_12px_rgba(15,23,42,0.06)]"
+            >
             {/* Header: Month & Year + Prev/Next Circular Buttons */}
             <div className="flex items-center justify-between gap-2 pb-2.5">
               <button
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label="Previous month"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#203451] transition-transform hover:bg-white active:scale-95"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8FAFC] text-[#0F172A] transition-transform hover:bg-[#F1F5F9] active:scale-95"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <span className="font-display text-[13px] font-bold tracking-tight text-[#1A2433]">
+              <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0F172A]">
                 {monthTitle}
               </span>
 
@@ -185,7 +194,7 @@ export function MiniCalendarPicker({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Next month"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#203451] transition-transform hover:bg-white active:scale-95"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8FAFC] text-[#0F172A] transition-transform hover:bg-[#F1F5F9] active:scale-95"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -196,7 +205,7 @@ export function MiniCalendarPicker({
               {WEEKDAYS.map((day, idx) => (
                 <span
                   key={`${day}-${idx}`}
-                  className="py-1 text-[10px] font-bold text-[#94A3B8]"
+                  className="py-1 text-[10.5px] font-semibold text-[#64748B]"
                 >
                   {day}
                 </span>
@@ -218,12 +227,12 @@ export function MiniCalendarPicker({
                     onClick={() => handlePickDate(cell.iso!)}
                     aria-label={formatDisplayDate(cell.iso)}
                     aria-pressed={isSelected}
-                    className={`tabular-nums mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[12px] transition-all active:scale-90 ${
+                    className={`tabular-nums mx-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[12px] transition-all active:scale-90 ${
                       isSelected
-                        ? 'bg-[#203451] font-bold text-white'
+                        ? 'bg-[#1D4ED8] font-bold text-white shadow-xs'
                         : isToday
-                          ? 'ring-1 ring-[#203451]/40 bg-[var(--app-subtle-surface)] font-bold text-[#203451]'
-                          : 'font-medium text-[#1A2433] hover:bg-[var(--app-subtle-surface)]'
+                          ? 'bg-[#EFF6FF] font-bold text-[#1D4ED8]'
+                          : 'font-medium text-[#0F172A] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {cell.day}
@@ -233,14 +242,14 @@ export function MiniCalendarPicker({
             </div>
 
             {/* Quick Shortcut Footer: Today & Yesterday Pills */}
-            <div className="mt-3 flex items-center gap-2 border-t border-[var(--app-border)] pt-2.5">
+            <div className="mt-3 flex items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => handlePickDate(todayISO)}
-                className={`min-h-[32px] flex-1 rounded-full px-3 text-[11px] font-bold transition-transform active:scale-95 ${
+                className={`min-h-[34px] flex-1 cursor-pointer rounded-full px-3 text-[11.5px] font-semibold transition-transform active:scale-95 ${
                   value === todayISO
-                    ? 'bg-[#203451] text-white'
-                    : 'border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#203451]'
+                    ? 'bg-[#1D4ED8] text-white'
+                    : 'bg-[#F1F5F9] text-[#1E293B] hover:bg-[#E2E8F0]'
                 }`}
               >
                 Today
@@ -248,18 +257,19 @@ export function MiniCalendarPicker({
               <button
                 type="button"
                 onClick={() => handlePickDate(yesterdayISO)}
-                className={`min-h-[32px] flex-1 rounded-full px-3 text-[11px] font-bold transition-transform active:scale-95 ${
+                className={`min-h-[34px] flex-1 cursor-pointer rounded-full px-3 text-[11.5px] font-semibold transition-transform active:scale-95 ${
                   value === yesterdayISO
-                    ? 'bg-[#203451] text-white'
-                    : 'border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#203451]'
+                    ? 'bg-[#1D4ED8] text-white'
+                    : 'bg-[#F1F5F9] text-[#1E293B] hover:bg-[#E2E8F0]'
                 }`}
               >
                 Yesterday
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

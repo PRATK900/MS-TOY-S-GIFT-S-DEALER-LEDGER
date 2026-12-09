@@ -1,6 +1,8 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CheckCircle2, Info, WifiOff, XCircle } from 'lucide-react';
+import { BillTicketSheet, type BillTicketData } from './components/BillTicketSheet';
 import { DealerDetailView } from './components/DealerDetailView';
 import { DealersView } from './components/DealersView';
 import { FloatingDock, type MainTab } from './components/FloatingDock';
@@ -12,18 +14,24 @@ import {
   type BillSubmitPayload,
   type PaymentSubmitPayload,
 } from './components/KeypadSheets';
+import { PaymentTicketSheet, type PaymentTicketData } from './components/PaymentTicketSheet';
 import { PrintStatement } from './components/PrintStatement';
+import { PWAInstallSheet } from './components/PWAInstallSheet';
 import { SettlementCelebration } from './components/SettlementCelebration';
 import {
+  type BackupHealthStatus,
   BackupSettingsSheet,
   ConfirmSheet,
   DealerFormSheet,
   QuickShareSheet,
+  RestoreConfirmSheet,
   SearchSheet,
+  StatementPreviewSheet,
   type DealerFormValues,
 } from './components/UtilitySheets';
 import { createSampleLedgerData } from './data/sampleData';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import type {
   BackupPayload,
   BillEntry,
@@ -34,24 +42,55 @@ import type {
 } from './types/ledger';
 import { APP_THEMES, type AppThemeId, isAppThemeId } from './types/theme';
 import {
+  type AutoBackupReason,
+  type AutoBackupSummary,
+  computeBackupFingerprint,
+  findLatestValidBackup,
+  getValidatedAutoBackupById,
+  isIndexedDBAvailable,
+  listValidAutoBackups,
+  saveAutoBackup,
+  toBackupSummary,
+} from './utils/autoBackupStore';
+import {
+  buildBackupFilename,
   computeDashboardTotals,
   computeDealerSummary,
+  createBackupPayload,
   formatINR,
   generateId,
-  getTodayISO,
   roundCurrency,
   validateBackupPayload,
 } from './utils/ledgerMath';
+import { isIOSStandaloneMode, type PdfPageSize } from './utils/statementExport';
 
 const STORAGE_KEY = 'ms_toys_dealer_ledger_v1';
 const PRIVACY_KEY = 'ms_toys_privacy_masked_v1';
-const THEME_KEY = 'ms_toys_app_theme_v1';
+const THEME_KEY = 'ms_toys_app_theme_v2';
 const LAST_BACKUP_KEY = 'ms_toys_last_backup_at_v1';
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const AUTO_BACKUP_ENABLED_KEY = 'ms_toys_auto_backup_enabled_v1';
+const PDF_PAGE_SIZE_KEY = 'ms_toys_pdf_page_size_v1';
 
 interface StoredLedgerState {
   dealers: Dealer[];
   entries: LedgerEntry[];
+}
+
+type InitialStorageHealth = 'healthy' | 'empty' | 'corrupted';
+
+interface InitialStorageInspection {
+  state: StoredLedgerState;
+  health: InitialStorageHealth;
+  issueDetail?: string;
+}
+
+interface PendingRestoreRequest {
+  sourceLabel: string;
+  subtitle: string;
+  versionNumber?: number;
+  payload: BackupPayload;
+  isAutomaticRecovery?: boolean;
+  recoveryNotice?: string;
 }
 
 function loadInitialPrivacy(): boolean {
@@ -62,22 +101,45 @@ function loadInitialPrivacy(): boolean {
   }
 }
 
-function loadInitialLedger(): StoredLedgerState {
+function inspectInitialLedgerStorage(): InitialStorageInspection {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { dealers: [], entries: [] };
-    const parsed: unknown = JSON.parse(raw);
-    const validated = validateBackupPayload(parsed);
-    if (validated.valid) {
+    if (raw === null || raw.trim() === '') {
+      return { state: { dealers: [], entries: [] }, health: 'empty' };
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
       return {
-        dealers: validated.data.dealers,
-        entries: validated.data.entries,
+        state: { dealers: [], entries: [] },
+        health: 'corrupted',
+        issueDetail: 'Saved ledger data in browser storage appears corrupted.',
       };
     }
+    const validated = validateBackupPayload(parsed);
+    if (!validated.valid) {
+      return {
+        state: { dealers: [], entries: [] },
+        health: 'corrupted',
+        issueDetail: validated.error,
+      };
+    }
+    const hasData = validated.data.dealers.length > 0 || validated.data.entries.length > 0;
+    return {
+      state: {
+        dealers: validated.data.dealers,
+        entries: validated.data.entries,
+      },
+      health: hasData ? 'healthy' : 'empty',
+    };
   } catch {
-    // Ignore malformed localStorage and initialize empty
+    return {
+      state: { dealers: [], entries: [] },
+      health: 'corrupted',
+      issueDetail: 'Could not read local ledger storage.',
+    };
   }
-  return { dealers: [], entries: [] };
 }
 
 function loadInitialTheme(): AppThemeId {
@@ -87,7 +149,7 @@ function loadInitialTheme(): AppThemeId {
   } catch {
     // Ignore storage errors
   }
-  return 'warm-ivory';
+  return 'cloud-blue';
 }
 
 function loadInitialLastBackup(): string | null {
@@ -99,11 +161,48 @@ function loadInitialLastBackup(): string | null {
   }
 }
 
+function loadInitialAutoBackupEnabled(): boolean {
+  try {
+    const saved = localStorage.getItem(AUTO_BACKUP_ENABLED_KEY);
+    if (saved === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function loadInitialPdfPageSize(): PdfPageSize {
+  try {
+    const saved = localStorage.getItem(PDF_PAGE_SIZE_KEY);
+    if (saved === 'A5' || saved === 'A4') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'A4';
+}
+
 export default function App() {
-  const [ledger, setLedger] = useState<StoredLedgerState>(() => loadInitialLedger());
+  const initialInspectionRef = useRef<InitialStorageInspection | null>(null);
+  if (initialInspectionRef.current === null) {
+    initialInspectionRef.current = inspectInitialLedgerStorage();
+  }
+  const initialInspection = initialInspectionRef.current;
+
+  const [ledger, setLedger] = useState<StoredLedgerState>(() => initialInspection.state);
   const [privacyMasked, setPrivacyMasked] = useState<boolean>(() => loadInitialPrivacy());
   const [appTheme, setAppTheme] = useState<AppThemeId>(() => loadInitialTheme());
+  const [autoBackupEnabled, setAutoBackupEnabled] = useState<boolean>(() =>
+    loadInitialAutoBackupEnabled()
+  );
+  const [autoBackupSupported, setAutoBackupSupported] = useState<boolean>(() =>
+    isIndexedDBAvailable()
+  );
+  const [backupHistory, setBackupHistory] = useState<AutoBackupSummary[]>([]);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => loadInitialLastBackup());
+  const [autoBackupError, setAutoBackupError] = useState<string | null>(null);
+  const [storageWriteUnlocked, setStorageWriteUnlocked] = useState<boolean>(
+    () => initialInspection.health === 'healthy'
+  );
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [activeDealerId, setActiveDealerId] = useState<string | null>(null);
 
@@ -123,35 +222,236 @@ export default function App() {
   const [editingPayment, setEditingPayment] = useState<PaymentEntry | null>(null);
 
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [installSheetOpen, setInstallSheetOpen] = useState(false);
   const [backupSheetOpen, setBackupSheetOpen] = useState(false);
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
+  const [statementPreviewOpen, setStatementPreviewOpen] = useState(false);
+  const [pdfPageSize, setPdfPageSize] = useState<PdfPageSize>(() => loadInitialPdfPageSize());
 
   const [deletingDealer, setDeletingDealer] = useState<Dealer | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<LedgerEntry | null>(null);
-  const [pendingRestore, setPendingRestore] = useState<BackupPayload | null>(null);
+  const [billTicket, setBillTicket] = useState<BillTicketData | null>(null);
+  const [paymentTicket, setPaymentTicket] = useState<PaymentTicketData | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<PendingRestoreRequest | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const detailScrollRef = useRef<HTMLDivElement>(null);
+  const startupCheckCompletedRef = useRef(false);
+  const latestStateRef = useRef({
+    dealers: ledger.dealers,
+    entries: ledger.entries,
+    appTheme,
+    privacyMasked,
+    autoBackupEnabled,
+  });
+  latestStateRef.current = {
+    dealers: ledger.dealers,
+    entries: ledger.entries,
+    appTheme,
+    privacyMasked,
+    autoBackupEnabled,
+  };
 
   const isOnline = useOnlineStatus();
+  const { isInstalled } = usePWAInstall();
 
-  // Persist to localStorage seamlessly
+  const refreshBackupHistory = useCallback(async () => {
+    if (!isIndexedDBAvailable()) {
+      setAutoBackupSupported(false);
+      return [];
+    }
+    const records = await listValidAutoBackups();
+    const summariesList = records.map(toBackupSummary);
+    setBackupHistory(summariesList);
+    if (summariesList[0]) {
+      setLastBackupAt(summariesList[0].createdAt);
+      try {
+        localStorage.setItem(LAST_BACKUP_KEY, summariesList[0].createdAt);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    return summariesList;
+  }, []);
+
+  const performAutoBackup = useCallback(
+    async (
+      reason: AutoBackupReason,
+      override?: {
+        dealers: Dealer[];
+        entries: LedgerEntry[];
+        appTheme: AppThemeId;
+        privacyMasked: boolean;
+      }
+    ) => {
+      const target = override ?? latestStateRef.current;
+      const result = await saveAutoBackup({
+        dealers: target.dealers,
+        entries: target.entries,
+        settings: {
+          appTheme: target.appTheme,
+          privacyMasked: target.privacyMasked,
+        },
+        reason,
+      });
+
+      if (result.status === 'unavailable') {
+        setAutoBackupSupported(false);
+        setAutoBackupError(result.error);
+        return result;
+      }
+      if (result.status === 'error') {
+        setAutoBackupError(result.error);
+        return result;
+      }
+
+      setAutoBackupSupported(true);
+      setAutoBackupError(null);
+      await refreshBackupHistory();
+      return result;
+    },
+    [refreshBackupHistory]
+  );
+
+  // Startup: inspect IndexedDB backups, detect recoverable missing/corrupted data, and run daily safety backup
   useEffect(() => {
+    let cancelled = false;
+
+    async function runStartupBackupAndRecoveryCheck() {
+      if (!isIndexedDBAvailable()) {
+        if (!cancelled) {
+          setAutoBackupSupported(false);
+          setStorageWriteUnlocked(true);
+          startupCheckCompletedRef.current = true;
+        }
+        return;
+      }
+
+      await refreshBackupHistory();
+      if (cancelled) return;
+
+      const health = initialInspection.health;
+
+      if (health === 'corrupted') {
+        const candidate =
+          (await findLatestValidBackup({ requireNonEmpty: true })) ??
+          (await findLatestValidBackup());
+        if (cancelled) return;
+
+        if (candidate) {
+          setPendingRestore({
+            sourceLabel: `Automatic Backup v${candidate.record.versionNumber}`,
+            subtitle: 'Recovered from local IndexedDB backup',
+            versionNumber: candidate.record.versionNumber,
+            payload: candidate.payload,
+            isAutomaticRecovery: true,
+            recoveryNotice:
+              'Corrupted local ledger data was detected on startup. Restoring this validated automatic backup will recover your dealers, bills, payments, and settings.',
+          });
+        } else {
+          setStorageWriteUnlocked(true);
+        }
+        startupCheckCompletedRef.current = true;
+        return;
+      }
+
+      if (health === 'empty') {
+        const candidate = await findLatestValidBackup({ requireNonEmpty: true });
+        if (cancelled) return;
+
+        if (
+          latestStateRef.current.dealers.length > 0 ||
+          latestStateRef.current.entries.length > 0
+        ) {
+          startupCheckCompletedRef.current = true;
+          if (latestStateRef.current.autoBackupEnabled) {
+            await performAutoBackup('change');
+          }
+          return;
+        }
+
+        if (candidate) {
+          setPendingRestore({
+            sourceLabel: `Automatic Backup v${candidate.record.versionNumber}`,
+            subtitle: 'Found valid automatic backup on this device',
+            versionNumber: candidate.record.versionNumber,
+            payload: candidate.payload,
+            isAutomaticRecovery: true,
+            recoveryNotice:
+              'Local ledger data appears missing or empty, but a valid automatic backup was found in browser storage. Would you like to restore it?',
+          });
+        } else {
+          setStorageWriteUnlocked(true);
+        }
+        startupCheckCompletedRef.current = true;
+        return;
+      }
+
+      // Healthy existing data: never overwrite automatically; ensure today's daily backup exists
+      startupCheckCompletedRef.current = true;
+      if (latestStateRef.current.autoBackupEnabled) {
+        await performAutoBackup('daily');
+      }
+    }
+
+    void runStartupBackupAndRecoveryCheck();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialInspection.health, performAutoBackup, refreshBackupHistory]);
+
+  // Daily safety backup check when user returns to the app on a new day
+  useEffect(() => {
+    function handleVisibilityOrFocus() {
+      if (document.visibilityState === 'hidden') return;
+      if (!startupCheckCompletedRef.current) return;
+      const current = latestStateRef.current;
+      if (!current.autoBackupEnabled) return;
+      if (current.dealers.length === 0 && current.entries.length === 0) return;
+      void performAutoBackup('daily');
+    }
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [performAutoBackup]);
+
+  // Persist to localStorage seamlessly and trigger automatic IndexedDB backup after successful data changes
+  useEffect(() => {
+    if (!storageWriteUnlocked) return;
+
+    let writeSucceeded = false;
     try {
-      const payload: BackupPayload = {
-        version: 1,
-        app: 'M.S. Toys & Gifts — Dealer Ledger',
-        exportedAt: new Date().toISOString(),
+      const payload = createBackupPayload({
         dealers: ledger.dealers,
         entries: ledger.entries,
-      };
+        settings: { appTheme, privacyMasked },
+      });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      writeSucceeded = true;
     } catch {
       // Ignore storage errors
     }
-  }, [ledger]);
+
+    if (
+      writeSucceeded &&
+      startupCheckCompletedRef.current &&
+      autoBackupEnabled &&
+      (ledger.dealers.length > 0 || ledger.entries.length > 0)
+    ) {
+      void performAutoBackup('change', {
+        dealers: ledger.dealers,
+        entries: ledger.entries,
+        appTheme,
+        privacyMasked,
+      });
+    }
+  }, [ledger, appTheme, privacyMasked, storageWriteUnlocked, autoBackupEnabled, performAutoBackup]);
 
   // Persist Privacy Eye toggle cleanly
   useEffect(() => {
@@ -162,10 +462,18 @@ export default function App() {
     }
   }, [privacyMasked]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(PDF_PAGE_SIZE_KEY, pdfPageSize);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [pdfPageSize]);
+
   // Apply and persist active background theme preset + iOS status bar meta color
   useEffect(() => {
     const root = document.documentElement;
-    if (appTheme === 'warm-ivory') {
+    if (appTheme === 'cloud-blue') {
       root.removeAttribute('data-theme');
     } else {
       root.setAttribute('data-theme', appTheme);
@@ -223,28 +531,73 @@ export default function App() {
     });
   }, [summaries]);
 
-  const showBackupReminder = useMemo(() => {
-    if (ledger.dealers.length === 0 && ledger.entries.length === 0) return false;
-    const nowMs = Date.now();
-    if (lastBackupAt) {
-      const backupMs = Date.parse(lastBackupAt);
-      if (Number.isFinite(backupMs)) {
-        return nowMs - backupMs > SEVEN_DAYS_MS;
-      }
+  const currentFingerprint = useMemo(
+    () =>
+      computeBackupFingerprint({
+        dealers: ledger.dealers,
+        entries: ledger.entries,
+        settings: { appTheme, privacyMasked },
+      }),
+    [ledger.dealers, ledger.entries, appTheme, privacyMasked]
+  );
+
+  const { backupStatus, backupStatusNote } = useMemo<{
+    backupStatus: BackupHealthStatus;
+    backupStatusNote: string;
+  }>(() => {
+    const hasData = ledger.dealers.length > 0 || ledger.entries.length > 0;
+    if (!autoBackupSupported) {
+      return {
+        backupStatus: 'needs-attention',
+        backupStatusNote:
+          'Local IndexedDB storage is unavailable in this browser. Use Emergency File Backup below.',
+      };
     }
-    let earliestMs = Infinity;
-    for (const d of ledger.dealers) {
-      const ms = Date.parse(d.createdAt);
-      if (Number.isFinite(ms) && ms < earliestMs) earliestMs = ms;
+    if (!autoBackupEnabled) {
+      return {
+        backupStatus: 'needs-attention',
+        backupStatusNote:
+          'Automatic backup is disabled. Enable it to save changes and a daily safety backup automatically.',
+      };
     }
-    for (const e of ledger.entries) {
-      const createdMs = Date.parse(e.createdAt);
-      if (Number.isFinite(createdMs) && createdMs < earliestMs) earliestMs = createdMs;
-      const dateMs = Date.parse(`${e.date.slice(0, 10)}T00:00:00`);
-      if (Number.isFinite(dateMs) && dateMs < earliestMs) earliestMs = dateMs;
+    if (autoBackupError) {
+      return {
+        backupStatus: 'needs-attention',
+        backupStatusNote: autoBackupError,
+      };
     }
-    return Number.isFinite(earliestMs) && nowMs - earliestMs > SEVEN_DAYS_MS;
-  }, [ledger.dealers, ledger.entries, lastBackupAt]);
+    if (!hasData) {
+      return {
+        backupStatus: 'protected',
+        backupStatusNote:
+          'Ready. Backups will be created automatically after every data change and once daily.',
+      };
+    }
+    const latest = backupHistory[0] ?? null;
+    if (!latest || latest.fingerprint !== currentFingerprint) {
+      return {
+        backupStatus: 'needs-attention',
+        backupStatusNote:
+          'Latest changes have not been verified in local backup history yet.',
+      };
+    }
+    return {
+      backupStatus: 'protected',
+      backupStatusNote: `Up to date (v${latest.versionNumber}). Automatically backs up every change and once daily.`,
+    };
+  }, [
+    ledger.dealers.length,
+    ledger.entries.length,
+    autoBackupSupported,
+    autoBackupEnabled,
+    autoBackupError,
+    backupHistory,
+    currentFingerprint,
+  ]);
+
+  const showBackupReminder =
+    backupStatus === 'needs-attention' &&
+    (ledger.dealers.length > 0 || ledger.entries.length > 0);
 
   /* ===================== MUTATIONS ===================== */
 
@@ -259,6 +612,7 @@ export default function App() {
   }
 
   function handleSaveDealer(values: DealerFormValues) {
+    setStorageWriteUnlocked(true);
     if (editingDealer) {
       setLedger((prev) => ({
         ...prev,
@@ -285,6 +639,7 @@ export default function App() {
   }
 
   function handleSaveBill(payload: BillSubmitPayload) {
+    setStorageWriteUnlocked(true);
     const now = new Date().toISOString();
 
     if (editingBill) {
@@ -352,6 +707,7 @@ export default function App() {
   }
 
   function handleSavePayment(payload: PaymentSubmitPayload) {
+    setStorageWriteUnlocked(true);
     const targetSummary = summaries.find((s) => s.dealer.id === payload.dealerId) ?? null;
 
     if (editingPayment) {
@@ -441,6 +797,7 @@ export default function App() {
   }
 
   function handleLoadDemoData() {
+    setStorageWriteUnlocked(true);
     const sample = createSampleLedgerData();
     setLedger(sample);
     setActiveDealerId(null);
@@ -448,33 +805,103 @@ export default function App() {
     pushToast('✓ Demo dealers & activity loaded', 'success');
   }
 
-  function handleExportJson() {
-    const exportedAt = new Date().toISOString();
-    const payload: BackupPayload = {
-      version: 1,
-      app: 'M.S. Toys & Gifts — Dealer Ledger',
-      exportedAt,
-      dealers: ledger.dealers,
-      entries: ledger.entries,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `ms-toys-dealer-ledger-${getTodayISO()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    setLastBackupAt(exportedAt);
+  function handleToggleAutoBackup(enabled: boolean) {
+    setAutoBackupEnabled(enabled);
     try {
-      localStorage.setItem(LAST_BACKUP_KEY, exportedAt);
+      localStorage.setItem(AUTO_BACKUP_ENABLED_KEY, String(enabled));
     } catch {
       // Ignore storage errors
     }
-    pushToast('✓ Backup exported (.json)', 'success');
+    if (enabled) {
+      pushToast('✓ Automatic Backup enabled', 'success');
+      if (ledger.dealers.length > 0 || ledger.entries.length > 0) {
+        void performAutoBackup('change');
+      }
+    } else {
+      pushToast('Automatic Backup disabled', 'neutral');
+    }
+  }
+
+  async function handleRestoreLatestBackup() {
+    const candidate = await findLatestValidBackup();
+    if (!candidate) {
+      pushToast('No valid automatic backup found on this device.', 'error');
+      return;
+    }
+    setPendingRestore({
+      sourceLabel: `Automatic Backup v${candidate.record.versionNumber}`,
+      subtitle: 'Latest validated local backup',
+      versionNumber: candidate.record.versionNumber,
+      payload: candidate.payload,
+    });
+  }
+
+  async function handleRestoreBackupVersion(backupId: string) {
+    const result = await getValidatedAutoBackupById(backupId);
+    if (!result.valid) {
+      pushToast(result.error, 'error');
+      return;
+    }
+    setPendingRestore({
+      sourceLabel: `Automatic Backup v${result.candidate.record.versionNumber}`,
+      subtitle: 'Validated snapshot from Backup History',
+      versionNumber: result.candidate.record.versionNumber,
+      payload: result.candidate.payload,
+    });
+  }
+
+  function downloadJsonFile(payload: BackupPayload, filename: string): boolean {
+    try {
+      const serialized = JSON.stringify(payload, null, 2);
+      const blob = new Blob([serialized], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildCurrentBackupPayload(exportedAt = new Date().toISOString()): BackupPayload {
+    return createBackupPayload({
+      dealers: ledger.dealers,
+      entries: ledger.entries,
+      settings: {
+        appTheme,
+        privacyMasked,
+      },
+      exportedAt,
+    });
+  }
+
+  function handleExportJson() {
+    const exportedAt = new Date().toISOString();
+    const payload = buildCurrentBackupPayload(exportedAt);
+    const check = validateBackupPayload(payload, { requireAppSignature: true });
+    if (!check.valid) {
+      pushToast(`Backup error: ${check.error}`, 'error');
+      return;
+    }
+
+    const filename = buildBackupFilename('MS_Toys_Backup');
+    const ok = downloadJsonFile(check.data, filename);
+    if (!ok) {
+      pushToast('Could not generate emergency backup file. Please try again.', 'error');
+      return;
+    }
+
+    pushToast(
+      `✓ Emergency copy exported (${check.data.dealers.length} dealers, ${check.data.entries.length} records)`,
+      'success'
+    );
   }
 
   function handleFileSelected(event: ChangeEvent<HTMLInputElement>) {
@@ -485,33 +912,94 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed: unknown = JSON.parse(String(reader.result ?? ''));
-        const validation = validateBackupPayload(parsed);
+        const text = String(reader.result ?? '').trim();
+        if (!text) {
+          pushToast('Selected backup file is empty.', 'error');
+          return;
+        }
+        const parsed: unknown = JSON.parse(text);
+        const validation = validateBackupPayload(parsed, { requireAppSignature: true });
         if (!validation.valid) {
           pushToast(validation.error, 'error');
           return;
         }
-        setPendingRestore(validation.data);
+        setPendingRestore({
+          sourceLabel: file.name || 'backup.json',
+          subtitle: 'Verified emergency JSON backup file',
+          payload: validation.data,
+        });
       } catch {
-        pushToast('Invalid JSON backup file.', 'error');
+        pushToast('Invalid or corrupted JSON backup file. No data was changed.', 'error');
       }
     };
-    reader.onerror = () => pushToast('Could not read backup file.', 'error');
+    reader.onerror = () =>
+      pushToast('Could not read the selected backup file. No data was changed.', 'error');
     reader.readAsText(file);
   }
 
-  function handleConfirmRestore() {
+  async function handleConfirmRestore() {
     if (!pendingRestore) return;
-    setLedger({
-      dealers: pendingRestore.dealers,
-      entries: pendingRestore.entries,
-    });
-    setActiveDealerId(null);
-    triggerHeroSheen();
-    pushToast(
-      `✓ Restored ${pendingRestore.dealers.length} dealers & ${pendingRestore.entries.length} entries`,
-      'success'
-    );
+    const { payload, isAutomaticRecovery } = pendingRestore;
+
+    // Re-validate right before commit so corrupted payloads can never replace data
+    const finalCheck = validateBackupPayload(payload, { requireAppSignature: true });
+    if (!finalCheck.valid) {
+      pushToast(finalCheck.error, 'error');
+      setPendingRestore(null);
+      return;
+    }
+
+    // Protect healthy existing data with an automatic local pre-restore snapshot in IndexedDB (no manual download)
+    const hasExistingData = ledger.dealers.length > 0 || ledger.entries.length > 0;
+    if (hasExistingData && !isAutomaticRecovery && autoBackupSupported) {
+      await performAutoBackup('pre-restore');
+    }
+
+    // Atomically write to localStorage first so nothing is lost if storage write fails
+    try {
+      const nextTheme = finalCheck.data.settings?.appTheme ?? appTheme;
+      const nextPrivacy = finalCheck.data.settings?.privacyMasked ?? privacyMasked;
+      const persisted = createBackupPayload({
+        dealers: finalCheck.data.dealers,
+        entries: finalCheck.data.entries,
+        settings: { appTheme: nextTheme, privacyMasked: nextPrivacy },
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      if (finalCheck.data.settings?.appTheme !== undefined) {
+        localStorage.setItem(THEME_KEY, nextTheme);
+      }
+      if (finalCheck.data.settings?.privacyMasked !== undefined) {
+        localStorage.setItem(PRIVACY_KEY, String(nextPrivacy));
+      }
+
+      setStorageWriteUnlocked(true);
+      setLedger({
+        dealers: finalCheck.data.dealers,
+        entries: finalCheck.data.entries,
+      });
+      if (finalCheck.data.settings?.appTheme !== undefined) {
+        setAppTheme(nextTheme);
+      }
+      if (finalCheck.data.settings?.privacyMasked !== undefined) {
+        setPrivacyMasked(nextPrivacy);
+      }
+      setActiveDealerId(null);
+      triggerHeroSheen();
+      pushToast(
+        `✓ Restored ${finalCheck.data.dealers.length} dealers & ${finalCheck.data.entries.length} records`,
+        'success'
+      );
+      setPendingRestore(null);
+      await refreshBackupHistory();
+    } catch {
+      pushToast('Restore failed while saving to device storage. Existing data was kept.', 'error');
+    }
+  }
+
+  function handleDismissRestore() {
+    if (pendingRestore?.isAutomaticRecovery) {
+      setStorageWriteUnlocked(true);
+    }
     setPendingRestore(null);
   }
 
@@ -549,17 +1037,47 @@ export default function App() {
     });
   }
 
-  function handlePrintStatement() {
-    window.print();
+  function handleOpenStatementPreview() {
+    setStatementPreviewOpen(true);
+  }
+
+  function handlePrintStatementNow() {
+    const standaloneIOS = isIOSStandaloneMode();
+    let printStarted = false;
+    const markPrintStarted = () => {
+      printStarted = true;
+    };
+
+    window.addEventListener('beforeprint', markPrintStarted, { once: true });
+
+    if (!standaloneIOS) {
+      flushSync(() => {
+        setStatementPreviewOpen(false);
+      });
+    }
+
+    try {
+      window.print();
+    } catch {
+      pushToast('Direct print is unavailable here — tap Share / Save File instead.', 'neutral');
+    } finally {
+      window.removeEventListener('beforeprint', markPrintStarted);
+    }
+
+    if (standaloneIOS) {
+      if (printStarted) {
+        setStatementPreviewOpen(false);
+      } else {
+        pushToast('Home Screen mode blocks direct print — tap Share / Save File → Print.', 'neutral');
+      }
+    }
   }
 
   const isEmpty = ledger.dealers.length === 0 && ledger.entries.length === 0;
 
   return (
-    <>
-      <div className="no-print ios-outer-stage flex min-h-[100dvh] w-full items-center justify-center sm:p-5">
-        {/* Sleek 390px x 844px iPhone Viewport Frame (edge-to-edge on iPhone, centered frame on desktop) */}
-        <div className="ios-pastel-canvas relative flex h-[100dvh] w-full flex-col overflow-hidden sm:h-[min(844px,94dvh)] sm:w-[390px] sm:max-w-[390px] sm:rounded-[44px] sm:border-[7px] sm:border-[#1A2433] sm:shadow-[0_30px_80px_-24px_rgba(32,52,81,0.35)]">
+    <MotionConfig reducedMotion="user">
+      <div className="no-print ios-pastel-canvas relative flex h-[100dvh] w-full flex-col overflow-hidden">
           {/* Brand-Color Confetti Burst + SETTLED Badge when dealer hits ₹0 */}
           <AnimatePresence>
             {settledDealerName && (
@@ -572,7 +1090,7 @@ export default function App() {
 
           {/* Offline Connectivity Pill (shown only when offline) */}
           {!isOnline && (
-            <div className="z-40 flex items-center justify-center gap-1.5 bg-[#203451] px-3 py-1.5 text-[11px] font-semibold text-white">
+            <div className="z-40 flex items-center justify-center gap-1.5 bg-[#16263F] px-3 py-1.5 text-[11px] font-semibold text-white">
               <WifiOff className="h-3.5 w-3.5 text-[#FDE047]" aria-hidden="true" />
               <span>Offline Mode — Changes saved locally</span>
             </div>
@@ -601,64 +1119,89 @@ export default function App() {
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
               className="ios-scroll-y gpu-layer no-scrollbar h-full w-full overflow-y-auto"
             >
-              {activeTab === 'home' ? (
-                <HomeView
-                  summaries={summaries}
-                  entries={ledger.entries}
-                  totals={totals}
-                  sheenKey={sheenKey}
-                  privacyMasked={privacyMasked}
-                  showBackupReminder={showBackupReminder}
-                  onTogglePrivacy={() => setPrivacyMasked((prev) => !prev)}
-                  onOpenSearch={() => setSearchSheetOpen(true)}
-                  onOpenBackup={() => setBackupSheetOpen(true)}
-                  onOpenAddBill={() => {
-                    setEditingBill(null);
-                    setBillSheetOpen(true);
-                  }}
-                  onOpenPayBill={() => {
-                    setEditingPayment(null);
-                    setPaySheetOpen(true);
-                  }}
-                  onGoDealers={() => {
-                    setActiveTab('dealers');
-                    scrollTop();
-                  }}
-                  onOpenShare={() => setShareSheetOpen(true)}
-                  onOpenAddDealer={() => {
-                    setEditingDealer(null);
-                    setDealerSheetOpen(true);
-                  }}
-                  onSelectDealer={openDealer}
-                  onEditEntry={handleEditEntry}
-                  onDeleteEntry={(entry) => setDeletingEntry(entry)}
-                  onViewAllHistory={() => {
-                    setActiveTab('history');
-                    scrollTop();
-                  }}
-                  onLoadDemoData={handleLoadDemoData}
-                />
-              ) : activeTab === 'dealers' ? (
-                <DealersView
-                  summaries={summaries}
-                  privacyMasked={privacyMasked}
-                  onSelectDealer={openDealer}
-                  onOpenAddDealer={() => {
-                    setEditingDealer(null);
-                    setDealerSheetOpen(true);
-                  }}
-                  onLoadDemoData={handleLoadDemoData}
-                />
-              ) : (
-                <HistoryView
-                  dealers={ledger.dealers}
-                  entries={ledger.entries}
-                  privacyMasked={privacyMasked}
-                  onSelectDealer={openDealer}
-                  onEditEntry={handleEditEntry}
-                  onDeleteEntry={(entry) => setDeletingEntry(entry)}
-                />
-              )}
+              <div className="w-full pb-[calc(92px_+_env(safe-area-inset-bottom,0px))]">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 10, scale: 0.992 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.995 }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {activeTab === 'home' ? (
+                      <HomeView
+                        summaries={summaries}
+                        entries={ledger.entries}
+                        totals={totals}
+                        sheenKey={sheenKey}
+                        privacyMasked={privacyMasked}
+                        showBackupReminder={showBackupReminder}
+                        showInstallButton={!isInstalled}
+                        onTogglePrivacy={() => setPrivacyMasked((prev) => !prev)}
+                        onOpenSearch={() => setSearchSheetOpen(true)}
+                        onOpenInstall={() => setInstallSheetOpen(true)}
+                        onOpenBackup={() => setBackupSheetOpen(true)}
+                        onOpenAddBill={() => {
+                          setEditingBill(null);
+                          setBillSheetOpen(true);
+                        }}
+                        onOpenPayBill={() => {
+                          setEditingPayment(null);
+                          setPaySheetOpen(true);
+                        }}
+                        onGoDealers={() => {
+                          setActiveTab('dealers');
+                          scrollTop();
+                        }}
+                        onOpenShare={() => setShareSheetOpen(true)}
+                        onOpenAddDealer={() => {
+                          setEditingDealer(null);
+                          setDealerSheetOpen(true);
+                        }}
+                        onSelectDealer={openDealer}
+                        onEditEntry={handleEditEntry}
+                        onDeleteEntry={(entry) => setDeletingEntry(entry)}
+                        onOpenBillTicket={(data) => setBillTicket(data)}
+                        onOpenPaymentTicket={(data) => setPaymentTicket(data)}
+                        onShareFeedback={(message, ok = true) =>
+                          pushToast(message, ok ? 'success' : 'error')
+                        }
+                        onViewAllHistory={() => {
+                          setActiveTab('history');
+                          scrollTop();
+                        }}
+                        onLoadDemoData={handleLoadDemoData}
+                      />
+                    ) : activeTab === 'dealers' ? (
+                      <DealersView
+                        summaries={summaries}
+                        privacyMasked={privacyMasked}
+                        onSelectDealer={openDealer}
+                        onOpenAddDealer={() => {
+                          setEditingDealer(null);
+                          setDealerSheetOpen(true);
+                        }}
+                        onLoadDemoData={handleLoadDemoData}
+                      />
+                    ) : (
+                      <HistoryView
+                        dealers={ledger.dealers}
+                        summaries={summaries}
+                        entries={ledger.entries}
+                        privacyMasked={privacyMasked}
+                        onSelectDealer={openDealer}
+                        onEditEntry={handleEditEntry}
+                        onDeleteEntry={(entry) => setDeletingEntry(entry)}
+                        onOpenBillTicket={(data) => setBillTicket(data)}
+                        onOpenPaymentTicket={(data) => setPaymentTicket(data)}
+                        onShareFeedback={(message, ok = true) =>
+                          pushToast(message, ok ? 'success' : 'error')
+                        }
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
             </motion.div>
 
             {/* iOS Push Slide-In / Slide-Out Dealer Ledger Layer */}
@@ -693,8 +1236,17 @@ export default function App() {
                     }}
                     onEditEntry={handleEditEntry}
                     onDeleteEntry={(entry) => setDeletingEntry(entry)}
+                    onOpenBillTicket={(bill, row) =>
+                      setBillTicket({ dealer: activeDealerSummary.dealer, bill, row })
+                    }
+                    onOpenPaymentTicket={(payment, row) =>
+                      setPaymentTicket({ dealer: activeDealerSummary.dealer, payment, row })
+                    }
+                    onShareFeedback={(message, ok = true) =>
+                      pushToast(message, ok ? 'success' : 'error')
+                    }
                     onCopySummary={(text) => handleCopyText(text, '✓ Copied for WhatsApp')}
-                    onPrintLedger={handlePrintStatement}
+                    onPrintLedger={handleOpenStatementPreview}
                   />
                 </motion.div>
               )}
@@ -712,16 +1264,16 @@ export default function App() {
             />
           )}
 
-          {/* Toast Feedback inside iPhone Frame */}
+          {/* Toast Feedback */}
           {toasts.length > 0 && (
             <div
               aria-live="polite"
-              className="pointer-events-none absolute inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-[65] flex flex-col items-center gap-2"
+              className="pointer-events-none fixed inset-x-4 top-[max(14px,env(safe-area-inset-top))] z-[65] flex flex-col items-center gap-2"
             >
               {toasts.map((toast) => (
                 <div
                   key={toast.id}
-                  className="animate-ios-toast flex items-center gap-2 rounded-full bg-[#203451] px-4 py-2.5 text-[12px] font-semibold text-white shadow-lg"
+                  className="animate-ios-toast flex items-center gap-2 rounded-full bg-[#16263F] px-4 py-2.5 text-[12px] font-semibold text-white shadow-lg"
                 >
                   {toast.tone === 'success' ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
@@ -735,9 +1287,8 @@ export default function App() {
               ))}
             </div>
           )}
-        </div>
 
-        {/* iOS Bottom Sheets */}
+        {/* iOS Bottom Sheets / Responsive Modals */}
         {billSheetOpen && (
           <AddBillSheet
             summaries={summariesForSelectors}
@@ -797,8 +1348,15 @@ export default function App() {
             entryCount={ledger.entries.length}
             activeDealerName={activeDealerSummary?.dealer.name ?? null}
             activeTheme={appTheme}
+            autoBackupEnabled={autoBackupEnabled}
+            autoBackupSupported={autoBackupSupported}
+            backupStatus={backupStatus}
+            backupStatusNote={backupStatusNote}
             lastBackupAt={lastBackupAt}
-            showBackupReminder={showBackupReminder}
+            backupHistory={backupHistory}
+            onToggleAutoBackup={handleToggleAutoBackup}
+            onRestoreLatestBackup={() => void handleRestoreLatestBackup()}
+            onRestoreBackupVersion={(id) => void handleRestoreBackupVersion(id)}
             onChangeTheme={(theme) => {
               setAppTheme(theme);
               const preset = APP_THEMES.find((t) => t.id === theme);
@@ -806,9 +1364,30 @@ export default function App() {
             }}
             onExportJson={handleExportJson}
             onTriggerRestoreJson={() => fileInputRef.current?.click()}
-            onPrintStatement={handlePrintStatement}
+            onPrintStatement={handleOpenStatementPreview}
             onLoadDemoData={handleLoadDemoData}
+            onInstallFeedback={(msg, tone = 'success') => pushToast(msg, tone)}
             onClose={() => setBackupSheetOpen(false)}
+          />
+        )}
+
+        {installSheetOpen && (
+          <PWAInstallSheet
+            onFeedback={(msg, tone = 'success') => pushToast(msg, tone)}
+            onClose={() => setInstallSheetOpen(false)}
+          />
+        )}
+
+        {statementPreviewOpen && (
+          <StatementPreviewSheet
+            activeDealerSummary={activeDealerSummary}
+            allSummaries={summaries}
+            totals={totals}
+            pageSize={pdfPageSize}
+            onChangePageSize={setPdfPageSize}
+            onPrintNow={handlePrintStatementNow}
+            onFeedback={(text, tone = 'success') => pushToast(text, tone)}
+            onClose={() => setStatementPreviewOpen(false)}
           />
         )}
 
@@ -847,22 +1426,45 @@ export default function App() {
         )}
 
         {pendingRestore && (
-          <ConfirmSheet
-            title="Restore Backup?"
-            message={`Replace current records with ${pendingRestore.dealers.length} dealers and ${pendingRestore.entries.length} entries from this backup file?`}
-            confirmLabel="Restore Backup"
-            onConfirm={handleConfirmRestore}
-            onClose={() => setPendingRestore(null)}
+          <RestoreConfirmSheet
+            sourceLabel={pendingRestore.sourceLabel}
+            subtitle={pendingRestore.subtitle}
+            versionNumber={pendingRestore.versionNumber}
+            backup={pendingRestore.payload}
+            currentDealerCount={ledger.dealers.length}
+            currentEntryCount={ledger.entries.length}
+            isAutomaticRecovery={pendingRestore.isAutomaticRecovery}
+            recoveryNotice={pendingRestore.recoveryNotice}
+            onConfirmRestore={() => void handleConfirmRestore()}
+            onClose={handleDismissRestore}
           />
         )}
+
+        <AnimatePresence>
+          {billTicket && (
+            <BillTicketSheet
+              data={billTicket}
+              onClose={() => setBillTicket(null)}
+              onShareFeedback={(msg) => pushToast(msg, 'success')}
+            />
+          )}
+          {paymentTicket && (
+            <PaymentTicketSheet
+              data={paymentTicket}
+              onClose={() => setPaymentTicket(null)}
+              onShareFeedback={(msg) => pushToast(msg, 'success')}
+            />
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Smart A4 Print / Save PDF Statement (prints open Dealer Ledger or Full Shop Statement) */}
+      {/* Smart A4 / A5 Print / Save PDF Statement (prints open Dealer Ledger or Full Shop Statement) */}
       <PrintStatement
         activeDealerSummary={activeDealerSummary}
         allSummaries={summaries}
         totals={totals}
+        pageSize={pdfPageSize}
       />
-    </>
+    </MotionConfig>
   );
 }

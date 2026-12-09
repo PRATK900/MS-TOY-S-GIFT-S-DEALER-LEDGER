@@ -17,7 +17,7 @@ export function OdometerAmount({
   if (privacyMasked) {
     return (
       <span className={`inline-flex items-baseline tabular-nums ${className}`}>
-        ₹••••••
+        ₹ • • • • •
       </span>
     );
   }

@@ -1,5 +1,6 @@
 import type {
   BackupPayload,
+  BackupSettings,
   BillEntry,
   ComputedLedgerRow,
   CreditTermDays,
@@ -10,6 +11,11 @@ import type {
   PaymentEntry,
   PaymentMode,
 } from '../types/ledger';
+import { isAppThemeId } from '../types/theme';
+
+export const BACKUP_APP_ID = 'ms-toys-dealer-ledger';
+export const BACKUP_APP_NAME = 'M.S. Toys & Gifts — Dealer Ledger';
+export const BACKUP_FORMAT_VERSION = 2;
 
 export const PAYMENT_MODES: PaymentMode[] = [
   'UPI',
@@ -64,7 +70,7 @@ export function formatMaskedINR(
   amount: number,
   privacyMasked: boolean,
   variant: 'hero' | 'regular' | 'compact' = 'regular',
-  signedPrefix: '' | '+' | '-' = ''
+  signedPrefix: '' | '+' | '-' | '−' = ''
 ): string {
   if (privacyMasked) {
     if (variant === 'hero') return '₹••••••';
@@ -509,18 +515,103 @@ export function buildWhatsAppReceiptUrl(phone: string, text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
+export function buildBackupFilename(
+  prefix: 'MS_Toys_Backup' | 'MS_Toys_Safety_Backup' = 'MS_Toys_Backup',
+  dateISO = getTodayISO()
+): string {
+  return `${prefix}_${dateISO}.json`;
+}
+
+export function formatBackupDateTime(isoString: string): string {
+  if (!isoString) return 'Unknown date';
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return formatDisplayDate(isoString);
+  }
+  return parsed.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function createBackupPayload(params: {
+  dealers: Dealer[];
+  entries: LedgerEntry[];
+  settings?: BackupSettings;
+  exportedAt?: string;
+}): BackupPayload {
+  const exportedAt = params.exportedAt ?? new Date().toISOString();
+  let bills = 0;
+  let payments = 0;
+  for (const entry of params.entries) {
+    if (entry.type === 'bill') bills += 1;
+    else if (entry.type === 'payment') payments += 1;
+  }
+
+  return {
+    version: BACKUP_FORMAT_VERSION,
+    appId: BACKUP_APP_ID,
+    app: BACKUP_APP_NAME,
+    exportedAt,
+    counts: {
+      dealers: params.dealers.length,
+      bills,
+      payments,
+      totalRecords: params.entries.length,
+    },
+    settings: params.settings ? { ...params.settings } : undefined,
+    dealers: params.dealers.map((d) => ({ ...d })),
+    entries: params.entries.map((e) => ({ ...e })),
+  };
+}
+
+export interface ValidateBackupOptions {
+  requireAppSignature?: boolean;
+}
+
 export function validateBackupPayload(
-  raw: unknown
+  raw: unknown,
+  options: ValidateBackupOptions = {}
 ): { valid: true; data: BackupPayload } | { valid: false; error: string } {
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { valid: false, error: 'Backup file is empty or not a valid JSON object.' };
   }
 
   const candidate = raw as Record<string, unknown>;
+
+  if (options.requireAppSignature) {
+    const hasAppId = candidate.appId === BACKUP_APP_ID;
+    const hasLegacyAppName =
+      typeof candidate.app === 'string' &&
+      candidate.app.toLowerCase().includes('m.s. toys');
+
+    if (!hasAppId && !hasLegacyAppName) {
+      return {
+        valid: false,
+        error: 'This JSON file is not a valid M.S. Toys & Gifts Dealer Ledger backup.',
+      };
+    }
+
+    if (
+      typeof candidate.version !== 'number' ||
+      !Number.isInteger(candidate.version) ||
+      candidate.version < 1 ||
+      candidate.version > BACKUP_FORMAT_VERSION
+    ) {
+      return {
+        valid: false,
+        error: 'Unsupported backup format version. Please select a valid backup file.',
+      };
+    }
+  }
+
   if (!Array.isArray(candidate.dealers) || !Array.isArray(candidate.entries)) {
     return {
       valid: false,
-      error: 'Backup file is missing required "dealers" or "entries" lists.',
+      error: 'Backup file is missing required "dealers" or "entries" records.',
     };
   }
 
@@ -528,12 +619,15 @@ export function validateBackupPayload(
   const dealerIds = new Set<string>();
 
   for (const item of candidate.dealers) {
-    if (!item || typeof item !== 'object') {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { valid: false, error: 'Found an invalid dealer record inside the backup.' };
     }
     const d = item as Record<string, unknown>;
     if (typeof d.id !== 'string' || !d.id.trim() || typeof d.name !== 'string' || !d.name.trim()) {
       return { valid: false, error: 'Each dealer in the backup must have a valid ID and name.' };
+    }
+    if (dealerIds.has(d.id)) {
+      return { valid: false, error: `Duplicate dealer ID found in backup ("${d.name}").` };
     }
     const openingBalance = Number(d.openingBalance ?? 0);
     if (!Number.isFinite(openingBalance) || openingBalance < 0) {
@@ -553,8 +647,12 @@ export function validateBackupPayload(
   }
 
   const entries: LedgerEntry[] = [];
+  const entryIds = new Set<string>();
+  let billCount = 0;
+  let paymentCount = 0;
+
   for (const item of candidate.entries) {
-    if (!item || typeof item !== 'object') {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { valid: false, error: 'Found an invalid ledger entry inside the backup.' };
     }
     const e = item as Record<string, unknown>;
@@ -568,6 +666,9 @@ export function validateBackupPayload(
         valid: false,
         error: 'A ledger entry references a missing or invalid dealer ID.',
       };
+    }
+    if (entryIds.has(e.id)) {
+      return { valid: false, error: 'Duplicate transaction ID found inside the backup file.' };
     }
     const amount = Number(e.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -595,7 +696,9 @@ export function validateBackupPayload(
         notes: typeof e.notes === 'string' ? e.notes.trim() : '',
         createdAt,
       };
+      entryIds.add(e.id);
       entries.push(bill);
+      billCount += 1;
     } else if (e.type === 'payment') {
       const rawMode = typeof e.paymentMode === 'string' ? e.paymentMode : 'Cash';
       const paymentMode: PaymentMode = PAYMENT_MODES.includes(rawMode as PaymentMode)
@@ -612,23 +715,122 @@ export function validateBackupPayload(
         notes: typeof e.notes === 'string' ? e.notes.trim() : '',
         createdAt,
       };
+      entryIds.add(e.id);
       entries.push(payment);
+      paymentCount += 1;
     } else {
       return { valid: false, error: 'Unknown transaction type found in backup file.' };
     }
   }
 
+  let validatedSettings: BackupSettings | undefined;
+  if (candidate.settings && typeof candidate.settings === 'object' && !Array.isArray(candidate.settings)) {
+    const s = candidate.settings as Record<string, unknown>;
+    const parsed: BackupSettings = {};
+    if (typeof s.appTheme === 'string' && isAppThemeId(s.appTheme)) {
+      parsed.appTheme = s.appTheme;
+    }
+    if (typeof s.privacyMasked === 'boolean') {
+      parsed.privacyMasked = s.privacyMasked;
+    }
+    if (parsed.appTheme !== undefined || parsed.privacyMasked !== undefined) {
+      validatedSettings = parsed;
+    }
+  }
+
+  const exportedAt =
+    typeof candidate.exportedAt === 'string' && !Number.isNaN(Date.parse(candidate.exportedAt))
+      ? candidate.exportedAt
+      : new Date().toISOString();
+
   return {
     valid: true,
     data: {
       version: typeof candidate.version === 'number' ? candidate.version : 1,
-      app: 'M.S. Toys & Gifts — Dealer Ledger',
-      exportedAt:
-        typeof candidate.exportedAt === 'string'
-          ? candidate.exportedAt
-          : new Date().toISOString(),
+      appId: BACKUP_APP_ID,
+      app: BACKUP_APP_NAME,
+      exportedAt,
+      counts: {
+        dealers: dealers.length,
+        bills: billCount,
+        payments: paymentCount,
+        totalRecords: entries.length,
+      },
+      settings: validatedSettings,
       dealers,
       entries,
     },
   };
 }
+
+export interface MonthlyComparisonPoint {
+  monthKey: string;
+  label: string;
+  fullLabel: string;
+  purchases: number;
+  payments: number;
+}
+
+export function buildMonthlyComparison(
+  entries: LedgerEntry[],
+  monthsCount = 6
+): MonthlyComparisonPoint[] {
+  const safeCount = Math.max(1, Math.min(24, Math.floor(monthsCount)));
+  const byMonth = new Map<string, { purchases: number; payments: number }>();
+
+  let latestMonthKey = '';
+  for (const entry of entries) {
+    const key = entry.date.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(key)) continue;
+    if (key > latestMonthKey) latestMonthKey = key;
+
+    const existing = byMonth.get(key) ?? { purchases: 0, payments: 0 };
+    if (entry.type === 'bill') {
+      existing.purchases += entry.amount;
+    } else {
+      existing.payments += entry.amount;
+    }
+    byMonth.set(key, existing);
+  }
+
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const anchorKey = latestMonthKey > currentMonthKey ? latestMonthKey : currentMonthKey;
+  const [anchorYear, anchorMonth] = anchorKey.split('-').map(Number);
+
+  const months: Array<{ year: number; monthIndex: number; key: string }> = [];
+  for (let offset = safeCount - 1; offset >= 0; offset -= 1) {
+    const dt = new Date(anchorYear, anchorMonth - 1 - offset, 1);
+    const y = dt.getFullYear();
+    const m = dt.getMonth();
+    months.push({
+      year: y,
+      monthIndex: m,
+      key: `${y}-${String(m + 1).padStart(2, '0')}`,
+    });
+  }
+
+  const spansMultipleYears =
+    months.length > 1 && months[0].year !== months[months.length - 1].year;
+
+  return months.map(({ year, monthIndex, key }) => {
+    const dt = new Date(year, monthIndex, 1);
+    const shortMonth = dt.toLocaleDateString('en-IN', { month: 'short' });
+    const fullLabel = dt.toLocaleDateString('en-IN', {
+      month: 'long',
+      year: 'numeric',
+    });
+    const label = spansMultipleYears
+      ? `${shortMonth} '${String(year).slice(-2)}`
+      : shortMonth;
+    const totals = byMonth.get(key);
+    return {
+      monthKey: key,
+      label,
+      fullLabel,
+      purchases: roundCurrency(totals?.purchases ?? 0),
+      payments: roundCurrency(totals?.payments ?? 0),
+    };
+  });
+}
+

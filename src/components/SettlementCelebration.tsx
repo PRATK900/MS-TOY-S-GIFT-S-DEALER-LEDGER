@@ -72,10 +72,10 @@ export function SettlementCelebration({
       <div className="flex justify-center pt-[max(68px,calc(env(safe-area-inset-top)+52px))]">
         <motion.div
           initial={{ scale: 0.5, opacity: 0, y: -16 }}
-          animate={{ scale: [0.5, 1.08, 1], opacity: 1, y: 0 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.9, opacity: 0, y: -10 }}
           transition={{ type: 'spring', stiffness: 460, damping: 22 }}
-          className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-white/95 px-4 py-2 shadow-[0_14px_34px_-10px_rgba(16,185,129,0.35)] backdrop-blur-md"
+          className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-[0_14px_34px_-10px_rgba(16,185,129,0.35)]"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10B981] text-white">
             <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />

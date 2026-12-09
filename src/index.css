@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Plus Jakarta Sans", sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 :root {
@@ -10,57 +10,196 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* Default Theme: Warm Ivory */
-  --app-canvas: #F5F2E9;
+  /* Default Theme: Cloud Blue (Soft Sky & Periwinkle Mesh) */
+  --app-canvas: #F4F8FF;
   --app-canvas-bg:
-    radial-gradient(ellipse 85% 38% at 15% 0%, rgba(255, 250, 238, 0.9) 0%, rgba(245, 242, 233, 0) 70%),
-    radial-gradient(ellipse 80% 38% at 88% 4%, rgba(241, 236, 222, 0.72) 0%, rgba(245, 242, 233, 0) 68%),
-    linear-gradient(180deg, #F8F5EE 0%, #F5F2E9 38%, #F5F2E9 100%);
-  --app-outer-bg: #EAE5D9;
-  --app-border: #E6E1D6;
-  --app-subtle-surface: #F7F4EC;
-  --app-hero-bg: linear-gradient(
-    135deg,
-    #FFFFFF 0%,
-    #FDFBF6 44%,
-    #FBF7EE 78%,
-    #FFFFFF 100%
-  );
-  --app-dock-bg: rgba(255, 255, 255, 0.88);
+    radial-gradient(at 12% 14%, rgba(147, 197, 253, 0.36) 0px, transparent 55%),
+    radial-gradient(at 88% 12%, rgba(199, 210, 254, 0.34) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(165, 243, 252, 0.30) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(219, 234, 254, 0.36) 0px, transparent 50%);
+  --app-outer-bg: #F4F8FF;
+  --app-border: #E2ECF7;
+  --app-subtle-surface: #F6F9FD;
+  --app-ivory: #FAF8F2;
+  --app-ivory-hover: #F5F1E7;
+  --app-ivory-border: #ECE7DA;
+  --app-row-surface: #F8FAFD;
+  --app-row-hover: #F2F6FC;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(247, 251, 255, 0.84);
+  --nav-bg-fallback: rgba(247, 251, 255, 0.96);
+  --nav-border: rgba(37, 99, 235, 0.12);
+  --nav-active-color: #2563EB;
+  --nav-active-pill: rgba(37, 99, 235, 0.12);
+  --nav-inactive-color: #64748B;
+  --nav-inactive-hover: #334155;
+  --theme-accent: #2563EB;
+  --theme-accent-hover: #1D4ED8;
+  --theme-accent-soft: #DCEAFE;
+  --theme-accent-soft-hover: #CEE2FE;
+  --theme-accent-ink: #1D4ED8;
+  --ticket-bg: #F3F7FE;
+  --ticket-perf: #CBDDF7;
+}
+
+[data-theme="warm-ivory"] {
+  --app-canvas: #FAF7F2;
+  --app-canvas-bg:
+    radial-gradient(at 12% 14%, rgba(253, 230, 138, 0.28) 0px, transparent 55%),
+    radial-gradient(at 88% 14%, rgba(254, 215, 170, 0.30) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(245, 232, 214, 0.44) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(254, 243, 199, 0.36) 0px, transparent 50%);
+  --app-outer-bg: #FAF7F2;
+  --app-border: #E7E1D4;
+  --app-subtle-surface: #F8F5EE;
+  --app-ivory: #F8F5EC;
+  --app-ivory-hover: #F2EDE0;
+  --app-ivory-border: #E8E1D3;
+  --app-row-surface: #FAF8F3;
+  --app-row-hover: #F4EFE4;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(252, 249, 242, 0.86);
+  --nav-bg-fallback: rgba(252, 249, 242, 0.96);
+  --nav-border: rgba(168, 120, 48, 0.14);
+  --nav-active-color: #9A5B13;
+  --nav-active-pill: rgba(180, 120, 40, 0.13);
+  --nav-inactive-color: #78716C;
+  --nav-inactive-hover: #44403C;
+  --theme-accent: #9A5B13;
+  --theme-accent-hover: #7C470D;
+  --theme-accent-soft: #FDECC8;
+  --theme-accent-soft-hover: #FBE2AE;
+  --theme-accent-ink: #854D0E;
+  --ticket-bg: #FAF5E8;
+  --ticket-perf: #DDD2B6;
 }
 
 [data-theme="matte-monochrome"] {
-  --app-canvas: #F4F4F5;
-  --app-canvas-bg: linear-gradient(180deg, #F8F8FA 0%, #F4F4F5 45%, #F4F4F5 100%);
-  --app-outer-bg: #E4E4E7;
+  --app-canvas: #F6F7F8;
+  --app-canvas-bg:
+    radial-gradient(at 12% 14%, rgba(212, 212, 216, 0.34) 0px, transparent 55%),
+    radial-gradient(at 88% 12%, rgba(228, 228, 231, 0.36) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(212, 212, 216, 0.28) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(244, 244, 245, 0.40) 0px, transparent 50%);
+  --app-outer-bg: #F6F7F8;
   --app-border: #E4E4E7;
-  --app-subtle-surface: #F4F4F5;
-  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #FAFAFB 52%, #F6F6F8 100%);
-  --app-dock-bg: rgba(255, 255, 255, 0.88);
+  --app-subtle-surface: #F6F7FA;
+  --app-ivory: #F8F8F6;
+  --app-ivory-hover: #F1F1EE;
+  --app-ivory-border: #E6E7EB;
+  --app-row-surface: #F7F8FA;
+  --app-row-hover: #EFF2F6;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(248, 249, 251, 0.86);
+  --nav-bg-fallback: rgba(248, 249, 251, 0.96);
+  --nav-border: rgba(15, 23, 42, 0.10);
+  --nav-active-color: #1E293B;
+  --nav-active-pill: rgba(51, 65, 85, 0.10);
+  --nav-inactive-color: #64748B;
+  --nav-inactive-hover: #334155;
+  --theme-accent: #1E293B;
+  --theme-accent-hover: #0F172A;
+  --theme-accent-soft: #E4E4E7;
+  --theme-accent-soft-hover: #D4D4D8;
+  --theme-accent-ink: #18181B;
+  --ticket-bg: #F4F5F7;
+  --ticket-perf: #D4D6DC;
 }
 
 [data-theme="mint-glow"] {
-  --app-canvas: #E3F3EA;
+  --app-canvas: #F2FBF7;
   --app-canvas-bg:
-    radial-gradient(ellipse 88% 42% at 16% 0%, rgba(212, 242, 226, 0.95) 0%, rgba(227, 243, 234, 0) 70%),
-    linear-gradient(180deg, #DFF2E8 0%, #EAF7F0 42%, #F1F9F5 100%);
-  --app-outer-bg: #D5E9DE;
-  --app-border: #CEE5D8;
-  --app-subtle-surface: #EDF7F2;
-  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F4FBF7 52%, #EBF7F0 100%);
-  --app-dock-bg: rgba(255, 255, 255, 0.88);
+    radial-gradient(at 12% 14%, rgba(167, 243, 208, 0.36) 0px, transparent 55%),
+    radial-gradient(at 88% 12%, rgba(153, 246, 228, 0.30) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(187, 247, 208, 0.34) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(209, 250, 229, 0.36) 0px, transparent 50%);
+  --app-outer-bg: #F2FBF7;
+  --app-border: #D5E9DE;
+  --app-subtle-surface: #F1F9F4;
+  --app-ivory: #F8FAF5;
+  --app-ivory-hover: #EFF5EC;
+  --app-ivory-border: #DCECE2;
+  --app-row-surface: #F4FAF6;
+  --app-row-hover: #EBF6EF;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(244, 252, 247, 0.86);
+  --nav-bg-fallback: rgba(244, 252, 247, 0.96);
+  --nav-border: rgba(5, 150, 105, 0.14);
+  --nav-active-color: #059669;
+  --nav-active-pill: rgba(5, 150, 105, 0.12);
+  --nav-inactive-color: #5F7A6E;
+  --nav-inactive-hover: #1E4635;
+  --theme-accent: #059669;
+  --theme-accent-hover: #047857;
+  --theme-accent-soft: #D1FAE5;
+  --theme-accent-soft-hover: #BCEFD6;
+  --theme-accent-ink: #047857;
+  --ticket-bg: #EFFAF4;
+  --ticket-perf: #C2E5D3;
 }
 
-[data-theme="cloud-blue"] {
-  --app-canvas: #E6F0FA;
+[data-theme="blush-rose"] {
+  --app-canvas: #FDF4F6;
   --app-canvas-bg:
-    radial-gradient(ellipse 88% 42% at 16% 0%, rgba(216, 232, 252, 0.95) 0%, rgba(230, 240, 250, 0) 70%),
-    linear-gradient(180deg, #E2EEFB 0%, #ECF4FC 42%, #F2F7FC 100%);
-  --app-outer-bg: #D7E5F4;
-  --app-border: #D2E1F0;
-  --app-subtle-surface: #EEF4FB;
-  --app-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F5F9FE 52%, #EDF4FC 100%);
-  --app-dock-bg: rgba(255, 255, 255, 0.88);
+    radial-gradient(at 12% 14%, rgba(251, 207, 232, 0.36) 0px, transparent 55%),
+    radial-gradient(at 88% 12%, rgba(254, 205, 211, 0.34) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(254, 215, 170, 0.28) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(252, 231, 243, 0.38) 0px, transparent 50%);
+  --app-outer-bg: #FDF4F6;
+  --app-border: #F2DCE2;
+  --app-subtle-surface: #FCF6F8;
+  --app-ivory: #FBF7F6;
+  --app-ivory-hover: #F5ECEA;
+  --app-ivory-border: #EEDFE1;
+  --app-row-surface: #FCF8F9;
+  --app-row-hover: #F7EFF2;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(253, 246, 248, 0.86);
+  --nav-bg-fallback: rgba(253, 246, 248, 0.96);
+  --nav-border: rgba(225, 29, 72, 0.12);
+  --nav-active-color: #E11D48;
+  --nav-active-pill: rgba(225, 29, 72, 0.11);
+  --nav-inactive-color: #7A636B;
+  --nav-inactive-hover: #4A2B36;
+  --theme-accent: #E11D48;
+  --theme-accent-hover: #BE123C;
+  --theme-accent-soft: #FFE4EA;
+  --theme-accent-soft-hover: #FFD2DC;
+  --theme-accent-ink: #BE123C;
+  --ticket-bg: #FDF3F6;
+  --ticket-perf: #F0CBD5;
+}
+
+[data-theme="soft-lavender"] {
+  --app-canvas: #F6F4FD;
+  --app-canvas-bg:
+    radial-gradient(at 12% 14%, rgba(216, 180, 254, 0.32) 0px, transparent 55%),
+    radial-gradient(at 88% 12%, rgba(199, 210, 254, 0.34) 0px, transparent 52%),
+    radial-gradient(at 85% 88%, rgba(233, 213, 255, 0.36) 0px, transparent 52%),
+    radial-gradient(at 15% 85%, rgba(224, 231, 255, 0.34) 0px, transparent 50%);
+  --app-outer-bg: #F6F4FD;
+  --app-border: #E5DFF5;
+  --app-subtle-surface: #F8F6FE;
+  --app-ivory: #FAF8FC;
+  --app-ivory-hover: #F2EEF9;
+  --app-ivory-border: #E7E1F2;
+  --app-row-surface: #F9F8FD;
+  --app-row-hover: #F1EEFB;
+  --app-dock-bg: rgba(255, 255, 255, 0.96);
+  --nav-bg: rgba(249, 247, 254, 0.86);
+  --nav-bg-fallback: rgba(249, 247, 254, 0.96);
+  --nav-border: rgba(124, 58, 237, 0.12);
+  --nav-active-color: #7C3AED;
+  --nav-active-pill: rgba(124, 58, 237, 0.11);
+  --nav-inactive-color: #6B657F;
+  --nav-inactive-hover: #3B2E58;
+  --theme-accent: #7C3AED;
+  --theme-accent-hover: #6D28D9;
+  --theme-accent-soft: #EDE9FE;
+  --theme-accent-soft-hover: #DDD6FE;
+  --theme-accent-ink: #6D28D9;
+  --ticket-bg: #F5F2FD;
+  --ticket-perf: #D7CCF7;
 }
 
 html,
@@ -70,13 +209,15 @@ body {
   padding: 0;
   font-family: var(--font-sans);
   background-color: var(--app-canvas);
-  color: #1A2433;
+  background-image: var(--app-canvas-bg);
+  background-attachment: fixed;
+  transition: background-color 0.35s ease, background-image 0.35s ease;
+  color: #132238;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 h1,
@@ -116,18 +257,18 @@ svg {
   -webkit-mask-image: linear-gradient(
     to right,
     #000000 0%,
-    #000000 calc(100% - 26px),
+    #000000 calc(100% - 24px),
     rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to right,
     #000000 0%,
-    #000000 calc(100% - 26px),
+    #000000 calc(100% - 24px),
     rgba(0, 0, 0, 0) 100%
   );
 }
 
-/* Dedicated GPU layer promotion for 120fps ProMotion smoothness */
+/* Dedicated GPU layer promotion for smooth animations */
 .gpu-layer {
   transform: translate3d(0, 0, 0);
   will-change: transform;
@@ -138,81 +279,309 @@ svg {
 /* Virtualized off-screen paint skipping for transaction rows */
 .ios-row-cv {
   content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
+  contain-intrinsic-size: auto 64px;
 }
 
 /* Desktop framing backdrop */
 .ios-outer-stage {
   background-color: var(--app-outer-bg);
-  transition: background-color 260ms ease;
+  transition: background-color 240ms ease;
 }
 
-/* Theme-reactive canvas (defaults to Warm Ivory #F5F2E9) */
+/* Theme-reactive Pastel Mesh Canvas */
 .ios-pastel-canvas {
   background-color: var(--app-canvas);
   background-image: var(--app-canvas-bg);
-  transition: background-color 260ms ease;
+  background-attachment: fixed;
+  transition: background-color 0.35s ease, background-image 0.35s ease;
 }
 
-/* Deep Midnight Navy primary button with subtle soft-navy shadow */
+/* Theme-reactive pastel primary action button */
 .ios-btn-navy {
-  background-color: #203451;
-  color: #FFFFFF;
+  background-color: var(--theme-accent-soft);
+  color: var(--theme-accent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 10px 22px -10px rgba(32, 52, 81, 0.5),
-    0 2px 6px -2px rgba(32, 52, 81, 0.22);
+    -4px -4px 8px rgba(255, 255, 255, 0.95),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .ios-btn-navy:hover {
-  background-color: #1B2D47;
+  background-color: var(--theme-accent-soft-hover);
 }
 
-/* True Apple-Style Frosted Glass Hero Balance Card */
-.ios-hero-card {
-  position: relative;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-top-color: rgba(255, 255, 255, 0.98);
-  border-left-color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    0 12px 32px rgba(15, 23, 42, 0.06);
-  transform: translate3d(0, 0, 0);
-  will-change: transform;
-  backface-visibility: hidden;
+@layer components {
+  /* Sharp Matte Neumorphic Raised Card */
+  .ios-hero-card,
+  .ios-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    box-shadow:
+      -5px -5px 10px rgba(255, 255, 255, 0.96),
+      5px 6px 10px -2px rgba(15, 23, 42, 0.16),
+      2px 2px 3px -1px rgba(15, 23, 42, 0.11),
+      inset 1px 1px 1px rgba(255, 255, 255, 0.95);
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+
+  .ios-hero-card {
+    position: relative;
+    overflow: hidden;
+  }
 }
 
-/* Frosted Inner Glass Pills (Total Billed & Total Paid) */
+/* Warm Ivory Recessed Inner Summary Tile (Total Billed & Total Paid) */
 .ios-glass-inner-pill {
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  background: var(--app-ivory);
+  border: none;
 }
 
-/* Diffused Ambient Glow Orbs Behind Frosted Glass Hero Card */
-.ios-orb-peach {
-  background: radial-gradient(
-    circle,
-    rgba(254, 205, 211, 0.35) 0%,
-    rgba(254, 205, 211, 0.35) 55%,
-    rgba(254, 205, 211, 0) 100%
-  );
-  filter: blur(48px);
-  transform: translate3d(0, 0, 0);
+/* Soft Warm Ivory Card / Sub-panel */
+.ios-ivory-panel {
+  background: var(--app-ivory);
+  border: none;
 }
 
-.ios-orb-sky {
-  background: radial-gradient(
-    circle,
-    rgba(191, 219, 254, 0.35) 0%,
-    rgba(191, 219, 254, 0.35) 55%,
-    rgba(191, 219, 254, 0) 100%
-  );
-  filter: blur(48px);
-  transform: translate3d(0, 0, 0);
+/* Cushioned UI-2 Inspired Transaction Row Surface */
+.ios-row-surface {
+  background: var(--app-row-surface);
+  transition: background-color 150ms ease;
+}
+
+.ios-row-surface:hover {
+  background: var(--app-row-hover);
+}
+
+/* Sharp matte neumorphic shadow for circular dealer avatars & badges */
+.ios-circle-shadow {
+  box-shadow:
+    -3px -3px 6px rgba(255, 255, 255, 0.96),
+    3px 4px 7px -1px rgba(15, 23, 42, 0.18),
+    1.5px 1.5px 2px rgba(15, 23, 42, 0.10);
+}
+
+/* Sharp Matte Neumorphic Circular Header & Utility Buttons */
+.ios-icon-btn {
+  background: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    -3px -3px 6px rgba(255, 255, 255, 0.96),
+    3px 4px 7px -1px rgba(15, 23, 42, 0.17),
+    1.5px 1.5px 2px rgba(15, 23, 42, 0.09),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+.ios-icon-btn:hover {
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.98),
+    4px 5px 9px -1px rgba(15, 23, 42, 0.21),
+    2px 2px 3px rgba(15, 23, 42, 0.11),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.98);
+}
+
+/* Dealer Hero Card Inset Summary & Toggle */
+.hero-mesh-icon-btn {
+  background: var(--app-ivory);
+  color: #4B5E78;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.hero-mesh-icon-btn:hover {
+  background: var(--app-ivory-hover);
+  color: #132238;
+}
+
+.hero-frosted-panel {
+  background: var(--app-ivory);
+  border: 1px solid var(--app-ivory-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+/* Tactile Neumorphic Card & Pill Action Buttons */
+.ms-btn-primary {
+  background-color: var(--theme-accent);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    -3px -3px 6px rgba(255, 255, 255, 0.85),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.24),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.12);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-primary:hover {
+  background-color: var(--theme-accent-hover);
+}
+
+.ms-btn-secondary {
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.96),
+    4px 5px 9px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 2px rgba(15, 23, 42, 0.09),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.95);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-secondary:hover {
+  background: #F8FAFC;
+}
+
+.ms-btn-red-solid,
+.ms-btn-coral {
+  background-color: #DC264B;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.9),
+    4px 6px 12px -2px rgba(15, 23, 42, 0.22),
+    2px 2px 4px -1px rgba(220, 38, 75, 0.28),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.28);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-red-solid:hover,
+.ms-btn-coral:hover {
+  background-color: #C41E40;
+}
+
+.ms-btn-green-solid,
+.ms-btn-mint {
+  background-color: #059669;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    -3px -3px 7px rgba(255, 255, 255, 0.9),
+    4px 6px 12px -2px rgba(15, 23, 42, 0.22),
+    2px 2px 4px -1px rgba(5, 150, 105, 0.28),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.28);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-green-solid:hover,
+.ms-btn-mint:hover {
+  background-color: #047857;
+}
+
+/* Soft Pastel Matte Neumorphic Card Buttons */
+.ms-btn-pastel-rose {
+  background-color: #FFE4E9;
+  color: #C81E42;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.95),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-pastel-rose:hover {
+  background-color: #FFD8E0;
+}
+
+.ms-btn-pastel-mint {
+  background-color: #DCF7EA;
+  color: #047857;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.95),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-pastel-mint:hover {
+  background-color: #CEF2E0;
+}
+
+.ms-btn-pastel-sky {
+  background-color: #E3EEFF;
+  color: #1D4ED8;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.95),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-pastel-sky:hover {
+  background-color: #D4E5FE;
+}
+
+.ms-btn-pastel-amber {
+  background-color: #FDF1D6;
+  color: #9A5B13;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -4px -4px 8px rgba(255, 255, 255, 0.95),
+    4px 5px 10px -2px rgba(15, 23, 42, 0.16),
+    1.5px 1.5px 3px rgba(15, 23, 42, 0.08),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ms-btn-pastel-amber:hover {
+  background-color: #FCE7BC;
+}
+
+/* Perforated Invoice & Payment Ticket Notch Cutout Bands */
+.ticket-notch-band {
+  background-image:
+    radial-gradient(circle 11px at 0% 50%, transparent 10.5px, #FFFFFF 11px),
+    radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #FFFFFF 11px);
+  background-size: 51% 100%, 51% 100%;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+}
+
+.ticket-notch-band-ivory {
+  background-image:
+    radial-gradient(circle 10px at 0% 50%, transparent 9.5px, var(--app-ivory) 10px),
+    radial-gradient(circle 10px at 100% 50%, transparent 9.5px, var(--app-ivory) 10px);
+  background-size: 51% 100%, 51% 100%;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+}
+
+/* Horizontal Transaction Ticket Perforation Row with Left & Right Rounded Side Notches */
+.ticket-perf-row-theme {
+  background-image:
+    radial-gradient(circle 7.5px at 0% 50%, transparent 7px, var(--ticket-bg) 7.5px),
+    radial-gradient(circle 7.5px at 100% 50%, transparent 7px, var(--ticket-bg) 7.5px);
+  background-size: 51% 100%, 51% 100%;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+}
+
+.ticket-card-shadow {
+  filter:
+    drop-shadow(0 1px 2px rgba(15, 23, 42, 0.06))
+    drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.12));
+}
+
+.ticket-card-shadow-active {
+  filter:
+    drop-shadow(0 6px 14px rgba(15, 23, 42, 0.14))
+    drop-shadow(0 0 0.5px rgba(15, 23, 42, 0.18));
+}
+
+.ticket-touch-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Diagonal light-sheen sweep on Hero Card when totals update */
@@ -222,7 +591,7 @@ svg {
     opacity: 0;
   }
   20% {
-    opacity: 0.8;
+    opacity: 0.65;
   }
   100% {
     transform: translate3d(220%, 0, 0) skewX(-22deg);
@@ -232,41 +601,44 @@ svg {
 
 .animate-hero-sheen {
   will-change: transform, opacity;
-  animation: heroSheenSweep 780ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: heroSheenSweep 760ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
-/* Clean elevated white card with borderless surface & soft diffused shadow */
-.ios-card {
-  background: #FFFFFF;
-  border: none;
-  box-shadow:
-    0 8px 24px -14px rgba(32, 52, 81, 0.1),
-    0 2px 6px -2px rgba(32, 52, 81, 0.04);
-  transform: translate3d(0, 0, 0);
-  will-change: transform;
-  backface-visibility: hidden;
-}
+/* Liquid Glass Card rule consolidated above in @layer components */
 
-/* Frosted translucent white/ivory floating bottom navigation dock */
+/* Full-Width Edge-to-Edge iOS Frosted Bottom Tab Bar */
 .ios-dock {
-  background: var(--app-dock-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--app-border);
-  box-shadow:
-    0 16px 36px -14px rgba(32, 52, 81, 0.18),
-    0 3px 10px -2px rgba(32, 52, 81, 0.06);
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 50;
+  isolation: isolate;
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid var(--nav-border);
+  transition: background-color 240ms ease, border-color 240ms ease;
+  padding-top: 8px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   transform: translate3d(0, 0, 0);
   will-change: transform;
   backface-visibility: hidden;
 }
 
-/* Frosted backdrop blur for sheets & mini calendar */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ios-dock {
+    background: var(--nav-bg-fallback);
+  }
+}
+
+/* Soft Modal Backdrop */
 .ios-backdrop {
-  background: rgba(26, 36, 51, 0.3);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: iosBackdropIn 220ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  background: rgba(19, 34, 56, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: iosBackdropIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -367,18 +739,24 @@ svg {
   }
 }
 
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 14mm;
-  }
+.print-only {
+  display: none;
+}
 
+@media print {
   html,
-  body {
+  body,
+  #root {
     height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+    position: static !important;
     background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    background-attachment: scroll !important;
     color: #111111 !important;
-    font-size: 11px !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -389,6 +767,17 @@ svg {
 
   .print-only {
     display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   table {
@@ -396,6 +785,7 @@ svg {
   }
 
   tr {
+    break-inside: avoid;
     page-break-inside: avoid;
     page-break-after: auto;
   }

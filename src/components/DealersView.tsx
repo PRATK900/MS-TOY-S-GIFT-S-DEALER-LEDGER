@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { ChevronRight, Plus, Search, Sparkles, X } from 'lucide-react';
 import type { DealerFilter, DealerSummary } from '../types/ledger';
 import {
@@ -57,140 +58,199 @@ export function DealersView({
   }, [summaries, query, filter]);
 
   return (
-    <div className="px-4 pb-[calc(104px+env(safe-area-inset-bottom))] pt-[max(18px,env(safe-area-inset-top))]">
-      {/* Header */}
-      <header className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-[480px] px-4 pb-0 pt-[max(18px,env(safe-area-inset-top))] sm:max-w-[680px] sm:px-6 lg:max-w-[960px] lg:pt-8">
+      {/* Editorial Header */}
+      <motion.header
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+        className="flex items-center justify-between gap-3"
+      >
         <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-[#1A2433]">
+          <h1 className="font-display text-[26px] font-extrabold tracking-[-0.03em] text-[#132238]">
             Dealers
           </h1>
-          <p className="text-[12px] font-medium text-[#64748B]">
+          <p className="mt-0.5 text-[12.5px] font-medium text-[#60728B]">
             {counts.pending} pending · {counts.settled} settled
           </p>
         </div>
 
-        <button
+        <motion.button
           type="button"
           onClick={onOpenAddDealer}
           aria-label="Add new dealer"
-          className="ios-btn-navy inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-transform duration-150 active:scale-[0.96]"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+          className="ios-btn-navy inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Add</span>
-        </button>
-      </header>
+          <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+          <span>Add Dealer</span>
+        </motion.button>
+      </motion.header>
 
-      {/* Search Bar */}
-      <div className="relative mt-4">
-        <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
-          aria-hidden="true"
-        />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search dealer name, phone, city..."
-          aria-label="Search dealers"
-          className="h-11 w-full rounded-full border border-[var(--app-border)] bg-white pl-10 pr-10 text-[14px] text-[#1A2433] placeholder:text-[#94A3B8] shadow-2xs focus:border-[#203451] focus:outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--app-subtle-surface)] text-[#64748B]"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {/* Filter Pills */}
-      <div role="tablist" aria-label="Filter dealers" className="mt-3 flex items-center gap-2">
-        {(
-          [
-            { id: 'all', label: 'All', count: counts.all },
-            { id: 'pending', label: 'Pending Dues', count: counts.pending },
-            { id: 'settled', label: 'Settled', count: counts.settled },
-          ] as const
-        ).map((tab) => {
-          const active = filter === tab.id;
-          return (
+      {/* Search & Segmented Filter Toolbar */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 340, damping: 28, delay: 0.04 }}
+        className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8797AC]"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search dealer name, phone, city..."
+            aria-label="Search dealers"
+            className="ios-card h-12 w-full rounded-full pl-11 pr-11 text-[14px] text-[#132238] placeholder:text-[#8797AC] focus:outline-none focus:ring-2 focus:ring-[var(--nav-active-pill)]"
+          />
+          {query && (
             <button
-              key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(tab.id)}
-              className={`min-h-[36px] rounded-full px-3.5 text-[12px] font-semibold transition-all duration-150 active:scale-[0.96] whitespace-nowrap ${
-                active
-                  ? 'bg-[#203451] text-white shadow-xs'
-                  : 'border border-[var(--app-border)] bg-white text-[#475569]'
-              }`}
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[var(--app-ivory)] text-[#5A6B82]"
             >
-              {tab.label}
-              <span className="tabular-nums ml-1.5 opacity-75">{tab.count}</span>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-          );
-        })}
-      </div>
+          )}
+        </div>
+
+        {/* UI-2 Segmented Filter Pills */}
+        <div
+          role="tablist"
+          aria-label="Filter dealers"
+          className="ios-card inline-flex shrink-0 items-center gap-1 rounded-full p-1"
+        >
+          {(
+            [
+              { id: 'all', label: 'All', count: counts.all },
+              { id: 'pending', label: 'Pending', count: counts.pending },
+              { id: 'settled', label: 'Settled', count: counts.settled },
+            ] as const
+          ).map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(tab.id)}
+                className={`relative min-h-[38px] flex-1 cursor-pointer rounded-full px-3.5 text-[12.5px] font-semibold transition-colors duration-150 whitespace-nowrap sm:flex-none ${
+                  active ? 'text-[var(--theme-accent-ink)]' : 'text-[#5A6B82] hover:text-[#132238]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="dealers-filter-pill"
+                    transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[var(--theme-accent-soft)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]"
+                  />
+                )}
+                <span className="relative z-10">
+                  {tab.label}
+                  <span className={`tabular-nums ml-1.5 ${active ? 'opacity-80' : 'opacity-65'}`}>
+                    {tab.count}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </motion.div>
 
       {/* Directory List */}
       {summaries.length === 0 ? (
-        <div className="ios-card mt-5 rounded-[28px] p-7 text-center">
-          <p className="text-[15px] font-bold text-[#1A2433]">No dealers added yet</p>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            Add your wholesale suppliers to track bills and pending balances.
+        <motion.div
+          initial={{ opacity: 0, y: 14, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+          className="ios-card mt-5 rounded-[22px] p-8 text-center"
+        >
+          <p className="font-display text-[16px] font-bold text-[#132238]">No dealers added yet</p>
+          <p className="mx-auto mt-1 max-w-[280px] text-[12.5px] leading-relaxed text-[#60728B]">
+            Add your wholesale suppliers to track purchase bills and pending balances.
           </p>
-          <div className="mt-4 flex flex-col gap-2.5">
-            <button
+          <div className="mx-auto mt-5 flex max-w-[280px] flex-col gap-2.5">
+            <motion.button
               type="button"
               onClick={onOpenAddDealer}
-              className="ios-btn-navy inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold active:scale-[0.96]"
+              whileHover={{ y: -1, scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 440, damping: 24 }}
+              className="ios-btn-navy inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Dealer</span>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               onClick={onLoadDemoData}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-5 text-[13px] font-semibold text-[#203451] active:scale-[0.96]"
+              whileHover={{ y: -1, scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 440, damping: 24 }}
+              className="ios-ivory-panel inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[13px] font-semibold text-[#132238]"
             >
-              <Sparkles className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-[#5A6B82]" aria-hidden="true" />
               <span>Load Demo Data</span>
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
       ) : filtered.length === 0 ? (
-        <div className="ios-card mt-5 rounded-[28px] p-7 text-center">
-          <p className="text-[14px] font-semibold text-[#1A2433]">No matching dealers</p>
-          <button
+        <motion.div
+          initial={{ opacity: 0, y: 14, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+          className="ios-card mt-5 rounded-[22px] p-8 text-center"
+        >
+          <p className="font-display text-[15px] font-bold text-[#132238]">No matching dealers</p>
+          <p className="mt-1 text-[12.5px] text-[#60728B]">
+            Try a different search keyword or reset your filter.
+          </p>
+          <motion.button
             type="button"
             onClick={() => {
               setQuery('');
               setFilter('all');
             }}
-            className="mt-3 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-4 py-2 text-[12px] font-semibold text-[#203451] active:scale-[0.96]"
+            whileHover={{ y: -1, scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 24 }}
+            className="ios-ivory-panel mt-4 min-h-[40px] cursor-pointer rounded-full px-5 text-[12.5px] font-semibold text-[#132238]"
           >
             Reset Filters
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       ) : (
-        <div className="mt-4 space-y-2.5">
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
           {filtered.map((item, idx) => {
             const isPending = item.remainingBalance > 0.005;
             const isAdvance = item.remainingBalance < -0.005;
             return (
-              <button
+              <motion.button
                 key={item.dealer.id}
                 type="button"
                 onClick={() => onSelectDealer(item.dealer.id)}
-                style={{ animationDelay: `${Math.min(idx, 7) * 30}ms` }}
-                className="animate-ios-row ios-card ios-row-cv flex w-full items-center gap-3 rounded-[24px] p-4 text-left transition-transform duration-150 active:scale-[0.96]"
+                initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 360,
+                  damping: 26,
+                  delay: Math.min(idx, 10) * 0.035,
+                }}
+                whileHover={{ y: -2, scale: 1.015 }}
+                whileTap={{ scale: 0.975 }}
+                className="group ios-card ios-row-cv flex w-full cursor-pointer items-center gap-3.5 rounded-[22px] p-4 text-left"
               >
                 <span
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${getAvatarTone(
+                  className={`ios-circle-shadow flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white text-[13.5px] font-bold transition-transform duration-200 ease-out group-hover:scale-108 ${getAvatarTone(
                     item.dealer.id
                   )}`}
                 >
@@ -198,32 +258,36 @@ export function DealersView({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="truncate text-[15px] font-bold text-[#1A2433]">
-                      {item.dealer.name}
-                    </p>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                  <p className="truncate font-display text-[15px] font-bold text-[#132238]">
+                    {item.dealer.name}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-[#60728B]">
                     {item.overdueCount > 0 ? (
-                      <span className="shrink-0 rounded-md bg-[#FFF1F2] px-1.5 py-[1px] text-[9.5px] font-bold text-[#E11D48]">
-                        Overdue
-                      </span>
+                      <>
+                        <span className="shrink-0 font-semibold text-[#DC264B]">Overdue</span>
+                        <span aria-hidden="true" className="text-[#B4C1D1]">
+                          ·
+                        </span>
+                      </>
                     ) : item.dueSoonCount > 0 ? (
-                      <span className="shrink-0 rounded-md bg-[#FEF3C7] px-1.5 py-[1px] text-[9.5px] font-bold text-[#B45309]">
-                        Due Soon
-                      </span>
+                      <>
+                        <span className="shrink-0 font-semibold text-[#B45309]">Due Soon</span>
+                        <span aria-hidden="true" className="text-[#B4C1D1]">
+                          ·
+                        </span>
+                      </>
                     ) : null}
-                    <p className="truncate text-[12px] text-[#64748B]">
+                    <span className="truncate">
                       {item.dealer.phone || 'No phone'} · {formatDisplayDate(item.lastActivityDate)}
-                    </p>
-                  </div>
+                    </span>
+                  </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5 text-right">
+                <div className="flex shrink-0 items-center gap-1.5 pl-1 text-right">
                   <div>
                     <p
-                      className={`tabular-nums text-[15px] font-bold ${
-                        isPending ? 'text-[#E11D48]' : 'text-[#10B981]'
+                      className={`tabular-nums font-display text-[15px] font-bold ${
+                        isPending ? 'text-[#DC264B]' : 'text-[#059669]'
                       }`}
                     >
                       {formatMaskedINR(
@@ -231,13 +295,13 @@ export function DealersView({
                         privacyMasked
                       )}
                     </p>
-                    <p className="text-[10px] font-semibold text-[#94A3B8]">
+                    <p className="text-[11px] font-medium text-[#8797AC]">
                       {isPending ? 'Pending' : isAdvance ? 'Advance' : 'Settled'}
                     </p>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-[#CBD5E1]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 text-[#B4C1D1]" aria-hidden="true" />
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>

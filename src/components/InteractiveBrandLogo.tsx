@@ -29,36 +29,36 @@ export function InteractiveBrandLogo() {
         type="button"
         onClick={handleTap}
         aria-label="M.S. Toys & Gifts"
-        className="relative inline-flex items-center text-left focus:outline-none"
+        className="relative inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-left focus:outline-none rounded-2xl"
       >
         <motion.div
           key={`jiggle-${burstKey}`}
           animate={
             burstKey > 0
               ? {
-                  scale: [1, 0.94, 1.06, 0.98, 1],
-                  rotate: [0, -3, 3, -1.5, 0],
+                  scale: [1, 0.96, 1.03, 0.99, 1],
+                  rotate: [0, -1.5, 1.5, -0.75, 0],
                 }
               : undefined
           }
           transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}
-          className="inline-flex items-center"
+          className="relative flex items-center"
         >
           <img
             src="/assets/aistudio/logo-horizontal_ba455130_ba455130.png"
             alt="M.S. Toys & Gifts"
             referrerPolicy="no-referrer"
-            className="gpu-layer h-[26px] w-auto max-w-[154px] object-contain select-none [image-rendering:-webkit-optimize-contrast]"
+            className="gpu-layer h-[36px] w-auto max-w-[168px] object-contain object-left select-none sm:h-[40px] sm:max-w-[235px]"
           />
         </motion.div>
 
-        {/* Burst of tiny yellow sparkles ONLY on tap */}
+        {/* Burst of tiny sparkles ONLY on tap */}
         <AnimatePresence>
           {showBurst && (
             <span
               key={`burst-${burstKey}`}
               aria-hidden="true"
-              className="pointer-events-none absolute left-[24%] top-1/2 z-20"
+              className="pointer-events-none absolute left-5 top-1/2 z-20"
             >
               {SPARKLE_BURST.map((sp) => (
                 <motion.svg
@@ -73,13 +73,13 @@ export function InteractiveBrandLogo() {
                     rotate: sp.rotate,
                   }}
                   transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute -left-1.5 -top-1.5 h-3.5 w-3.5 drop-shadow-[0_0_4px_rgba(250,204,21,0.9)]"
+                  className="absolute -left-1.5 -top-1.5 h-3.5 w-3.5 drop-shadow-[0_0_4px_rgba(255,255,255,0.85)]"
                 >
                   <path
                     d="M8 0.5 C8.8 5 11 7.2 15.5 8 C11 8.8 8.8 11 8 15.5 C7.2 11 5 8.8 0.5 8 C5 7.2 7.2 5 8 0.5 Z"
-                    fill="#FACC15"
-                    stroke="#111827"
-                    strokeWidth="0.9"
+                    fill="#FFFFFF"
+                    stroke="#0B1B3A"
+                    strokeWidth="0.7"
                   />
                 </motion.svg>
               ))}
@@ -87,12 +87,6 @@ export function InteractiveBrandLogo() {
           )}
         </AnimatePresence>
       </button>
-
-      <div className="mt-1">
-        <span className="inline-flex items-center rounded-full border border-[var(--app-border)] bg-white/90 px-2 py-[1.5px] text-[9px] font-bold tracking-[0.09em] text-[#475569] uppercase shadow-[0_1px_2px_rgba(32,52,81,0.04)]">
-          DEALER LEDGER
-        </span>
-      </div>
     </div>
   );
 }

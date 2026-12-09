@@ -1,3 +1,5 @@
+import type { AppThemeId } from './theme';
+
 export type PaymentMode = 'UPI' | 'Cash' | 'Bank Transfer/NEFT' | 'Cheque';
 
 export type ThemeMode = 'light' | 'dark';
@@ -84,10 +86,25 @@ export interface DashboardTotals {
   totalDueSoonBillsCount: number;
 }
 
+export interface BackupSettings {
+  appTheme?: AppThemeId;
+  privacyMasked?: boolean;
+}
+
+export interface BackupCounts {
+  dealers: number;
+  bills: number;
+  payments: number;
+  totalRecords: number;
+}
+
 export interface BackupPayload {
   version: number;
+  appId?: string;
   app: string;
   exportedAt: string;
+  counts?: BackupCounts;
+  settings?: BackupSettings;
   dealers: Dealer[];
   entries: LedgerEntry[];
 }

@@ -28,14 +28,18 @@ import { MiniCalendarPicker } from './MiniCalendarPicker';
 export interface BottomSheetFrameProps {
   title: string;
   subtitle?: string;
+  maxWidthClass?: string;
   onClose: () => void;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
 export function BottomSheetFrame({
   title,
   subtitle,
+  maxWidthClass = 'max-w-[460px]',
   onClose,
+  footer,
   children,
 }: BottomSheetFrameProps) {
   useEffect(() => {
@@ -54,35 +58,47 @@ export function BottomSheetFrame({
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="ios-backdrop fixed inset-0 z-50 flex items-end justify-center"
+      className="ios-backdrop fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
     >
-      <div className="animate-ios-sheet gpu-layer flex max-h-[93dvh] w-full max-w-[390px] flex-col rounded-t-[28px] bg-[#FFFFFF] shadow-2xl">
-        {/* Drag Handle */}
-        <div className="flex justify-center pt-2.5 pb-1">
-          <span className="h-1.5 w-10 rounded-full bg-black/15" aria-hidden="true" />
+      <div
+        className={`animate-ios-sheet gpu-layer flex max-h-[90dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-t-[28px] bg-[#FFFFFF] shadow-[0_24px_60px_-18px_rgba(15,23,42,0.24)] sm:max-h-[88dvh] sm:rounded-[28px]`}
+      >
+        {/* Drag Handle (mobile) */}
+        <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden">
+          <span className="h-1.5 w-10 rounded-full bg-[#CBD5E1]" aria-hidden="true" />
         </div>
 
         {/* Sheet Header */}
-        <div className="flex items-center justify-between gap-3 px-5 pt-1 pb-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-2 pb-3 sm:px-6 sm:pt-5">
           <div className="min-w-0">
-            <h2 className="font-display truncate text-[18px] font-bold tracking-tight text-[#1A2433]">
+            <h2 className="font-display truncate text-[18px] font-extrabold tracking-[-0.02em] text-[#0F172A]">
               {title}
             </h2>
-            {subtitle && <p className="text-[12px] text-[#64748B]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-[12px] text-[#64748B]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sheet"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#475569] transition-transform active:scale-[0.96]"
+            className="ios-icon-btn flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#475569] hover:text-[#0F172A]"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-[17px] w-[17px]" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="ios-scroll-y overflow-y-auto px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div
+          className={`ios-scroll-y min-h-0 flex-1 overflow-y-auto px-5 sm:px-6 ${
+            footer ? 'pb-3' : 'pb-[max(22px,env(safe-area-inset-bottom))]'
+          }`}
+        >
           {children}
         </div>
+
+        {footer && (
+          <div className="shrink-0 bg-white px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -114,7 +130,7 @@ function AnimatedKeypadAmount({ digits, activeColorClass }: AnimatedKeypadAmount
 
   return (
     <div
-      className={`font-display tabular-nums mt-1 inline-flex min-h-[44px] items-baseline justify-center text-[40px] font-bold leading-none tracking-[-0.03em] transition-colors duration-150 ${
+      className={`font-display tabular-nums mt-0.5 inline-flex min-h-[40px] items-baseline justify-center text-[36px] font-bold leading-none tracking-[-0.03em] transition-colors duration-150 sm:text-[40px] ${
         numeric > 0 ? activeColorClass : 'text-[#CBD5E1]'
       }`}
     >
@@ -143,22 +159,36 @@ function AnimatedKeypadAmount({ digits, activeColorClass }: AnimatedKeypadAmount
 interface MorphingSubmitButtonProps {
   label: string;
   saved: boolean;
+  variant?: 'coral' | 'mint' | 'primary';
   onClick: () => void;
 }
 
-function MorphingSubmitButton({ label, saved, onClick }: MorphingSubmitButtonProps) {
+function MorphingSubmitButton({
+  label,
+  saved,
+  variant = 'primary',
+  onClick,
+}: MorphingSubmitButtonProps) {
+  const solidClass = saved
+    ? 'ms-btn-mint'
+    : variant === 'coral'
+      ? 'ms-btn-coral'
+      : variant === 'mint'
+        ? 'ms-btn-mint'
+        : 'ms-btn-primary';
+
   return (
-    <div className="mt-1 flex justify-center">
+    <div className="flex justify-center">
       <motion.button
         type="button"
         onClick={onClick}
         disabled={saved}
         animate={{
-          width: saved ? 52 : '100%',
-          backgroundColor: saved ? '#10B981' : '#203451',
+          width: saved ? 50 : '100%',
+          borderRadius: saved ? 9999 : 14,
         }}
         transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-        className="inline-flex h-[52px] items-center justify-center overflow-hidden rounded-full text-[15px] font-bold text-white shadow-[0_10px_22px_-10px_rgba(32,52,81,0.5)] transition-transform duration-150 active:scale-[0.96] disabled:cursor-default"
+        className={`${solidClass} inline-flex h-[50px] cursor-pointer items-center justify-center text-[15px] font-bold tracking-[-0.01em] disabled:cursor-default`}
       >
         <AnimatePresence mode="wait" initial={false}>
           {saved ? (
@@ -190,7 +220,7 @@ function MorphingSubmitButton({ label, saved, onClick }: MorphingSubmitButtonPro
   );
 }
 
-/* ===================== CUSTOM 3x4 iOS NUMERIC KEYPAD ===================== */
+/* ===================== CUSTOM 3x4 FLAT NUMERIC KEYPAD ===================== */
 
 interface NumericKeypadProps {
   value: string;
@@ -247,16 +277,27 @@ function NumericKeypad({ value, disabled = false, onChange }: NumericKeypadProps
     <div className="grid grid-cols-3 gap-2 select-none" aria-label="Numeric keypad">
       {keys.map((key) => {
         const isBackspace = key === 'BACKSPACE';
+        const isDoubleZero = key === '00';
         return (
           <button
             key={key}
             type="button"
             disabled={disabled}
             onClick={() => onChange(appendKeypadInput(value, key))}
-            aria-label={isBackspace ? 'Backspace' : key === '00' ? 'Double zero' : key}
-            className="tabular-nums flex h-[48px] items-center justify-center rounded-2xl border border-[var(--app-border)]/70 bg-[var(--app-subtle-surface)] text-[20px] font-semibold text-[#1A2433] transition-all duration-100 active:scale-[0.95] active:bg-[#E2E8F0] disabled:opacity-60"
+            aria-label={isBackspace ? 'Delete digit' : isDoubleZero ? 'Double zero' : key}
+            className={`font-display tabular-nums flex h-[46px] cursor-pointer items-center justify-center rounded-xl transition-transform duration-100 active:scale-95 disabled:opacity-50 sm:h-[50px] ${
+              isBackspace
+                ? 'ms-keypad-delete'
+                : isDoubleZero
+                  ? 'ms-keypad-key text-[18px] font-bold text-[#334155]'
+                  : 'ms-keypad-key text-[21px] font-bold text-[#1E293B]'
+            }`}
           >
-            {isBackspace ? <Delete className="h-5 w-5 text-[#475569]" aria-hidden="true" /> : key}
+            {isBackspace ? (
+              <Delete className="h-[20px] w-[20px]" strokeWidth={2.1} aria-hidden="true" />
+            ) : (
+              key
+            )}
           </button>
         );
       })}
@@ -375,10 +416,18 @@ export function AddBillSheet({
       title={editingBill ? 'Edit Bill' : 'Add New Bill'}
       subtitle="Adds to dealer pending balance"
       onClose={onClose}
+      footer={
+        <MorphingSubmitButton
+          label={editingBill ? 'Update Bill' : 'Add New Bill'}
+          saved={savedMorph}
+          variant="primary"
+          onClick={handleConfirm}
+        />
+      }
     >
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {error && (
-          <div className="flex items-center gap-2 rounded-2xl bg-[#FFF1F2] px-3.5 py-2.5 text-[12px] font-semibold text-[#E11D48]">
+          <div className="flex items-center gap-2 rounded-2xl bg-[#FEF2F2] px-3.5 py-2.5 text-[12px] font-semibold text-[#DC2626]">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -389,7 +438,7 @@ export function AddBillSheet({
           <div className="mb-1.5 flex items-center justify-between">
             <label
               htmlFor="ios-bill-dealer"
-              className="text-[11px] font-semibold text-[#64748B] uppercase"
+              className="text-[12px] font-semibold text-[#475569]"
             >
               {creatingDealer ? 'New Dealer' : 'Dealer'}
             </label>
@@ -400,7 +449,7 @@ export function AddBillSheet({
                   setCreatingDealer((prev) => !prev);
                   setError('');
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-2.5 py-1 text-[11px] font-semibold text-[#203451]"
+                className="ios-ivory-panel inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF]"
               >
                 {creatingDealer ? (
                   'Select Existing'
@@ -415,7 +464,7 @@ export function AddBillSheet({
           </div>
 
           {creatingDealer ? (
-            <div className="grid grid-cols-1 gap-2 rounded-2xl border border-[var(--app-border)] bg-[var(--app-subtle-surface)] p-2.5 sm:grid-cols-2">
+            <div className="ios-ivory-panel grid grid-cols-1 gap-2 rounded-[18px] p-2.5 sm:grid-cols-2">
               <input
                 type="text"
                 value={quickName}
@@ -424,14 +473,14 @@ export function AddBillSheet({
                   setError('');
                 }}
                 placeholder="Dealer / Company Name *"
-                className="h-10 w-full rounded-xl border border-[var(--app-border)] bg-white px-3 text-[13px] text-[#1A2433] placeholder:text-[#94A3B8] focus:border-[#203451] focus:outline-none"
+                className="h-10 w-full rounded-xl bg-[#F8FAFC] px-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-[#F1F5F9] focus:outline-none"
               />
               <input
                 type="tel"
                 value={quickPhone}
                 onChange={(e) => setQuickPhone(e.target.value)}
                 placeholder="Phone / WhatsApp"
-                className="h-10 w-full rounded-xl border border-[var(--app-border)] bg-white px-3 text-[13px] text-[#1A2433] placeholder:text-[#94A3B8] focus:border-[#203451] focus:outline-none"
+                className="h-10 w-full rounded-xl bg-[#F8FAFC] px-3 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-[#F1F5F9] focus:outline-none"
               />
             </div>
           ) : (
@@ -443,7 +492,7 @@ export function AddBillSheet({
                 setDealerId(e.target.value);
                 setError('');
               }}
-              className="h-11 w-full rounded-2xl border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-3.5 text-[14px] font-semibold text-[#1A2433] focus:border-[#203451] focus:bg-white focus:outline-none disabled:opacity-65"
+              className="h-11 w-full rounded-[14px] bg-[#F8FAFC] px-3.5 text-[14px] font-semibold text-[#0F172A] focus:bg-[#F1F5F9] focus:outline-none disabled:opacity-65"
             >
               {summaries.map((item) => (
                 <option key={item.dealer.id} value={item.dealer.id}>
@@ -459,11 +508,9 @@ export function AddBillSheet({
         </div>
 
         {/* Large Centered Rupee Readout with Live Digit Bounce */}
-        <div className="py-1.5 text-center">
-          <p className="text-[11px] font-semibold tracking-wide text-[#94A3B8] uppercase">
-            Bill Amount (+ Due)
-          </p>
-          <AnimatedKeypadAmount digits={digits} activeColorClass="text-[#E11D48]" />
+        <div className="py-1 text-center">
+          <p className="text-[11.5px] font-medium text-[#64748B]">Bill Amount (+ Due)</p>
+          <AnimatedKeypadAmount digits={digits} activeColorClass="text-[#DC2626]" />
         </div>
 
         {/* Compact Bill Details Inputs */}
@@ -474,7 +521,7 @@ export function AddBillSheet({
             onChange={(e) => setInvoiceNumber(e.target.value)}
             placeholder="Bill / Invoice No."
             aria-label="Bill or invoice number"
-            className="h-10 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-3.5 text-[13px] text-[#1A2433] placeholder:text-[#94A3B8] focus:border-[#203451] focus:bg-white focus:outline-none"
+            className="h-10 rounded-full bg-[#F8FAFC] px-3.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-[#F1F5F9] focus:outline-none"
           />
           <MiniCalendarPicker
             value={date}
@@ -486,7 +533,11 @@ export function AddBillSheet({
 
         {/* Quick Credit-Period Pills (Optional) */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5" role="group" aria-label="Credit period">
+          <div
+            className="inline-flex items-center gap-1 rounded-[12px] bg-[#F8FAFC] p-1"
+            role="group"
+            aria-label="Credit period"
+          >
             {(
               [
                 { value: 0 as CreditTermDays, label: 'None' },
@@ -501,10 +552,10 @@ export function AddBillSheet({
                   type="button"
                   onClick={() => setCreditTerm(opt.value)}
                   aria-pressed={active}
-                  className={`min-h-[32px] rounded-full px-3 text-[11px] font-bold transition-all active:scale-[0.96] whitespace-nowrap ${
+                  className={`min-h-[32px] cursor-pointer rounded-[9px] px-3 text-[11.5px] font-semibold transition-all duration-150 active:scale-[0.96] whitespace-nowrap focus:outline-none ${
                     active
-                      ? 'bg-[#203451] text-white'
-                      : 'border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#475569] hover:text-[#203451]'
+                      ? 'bg-[#1D4ED8] text-white shadow-xs'
+                      : 'text-[#475569] hover:bg-white hover:text-[#0F172A]'
                   }`}
                 >
                   {opt.label}
@@ -513,11 +564,11 @@ export function AddBillSheet({
             })}
           </div>
           {computedDueDate ? (
-            <span className="truncate text-[11px] font-semibold text-[#64748B]">
+            <span className="truncate text-[11.5px] font-semibold text-[#475569]">
               Due {formatDisplayDate(computedDueDate)}
             </span>
           ) : (
-            <span className="text-[11px] font-medium text-[#94A3B8]">Credit term</span>
+            <span className="text-[11.5px] font-medium text-[#94A3B8]">Credit term</span>
           )}
         </div>
 
@@ -527,7 +578,7 @@ export function AddBillSheet({
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Items / Notes (e.g., 10 cartons toys & gifts)"
           aria-label="Items or notes"
-          className="h-10 w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-3 text-[13px] text-[#1A2433] placeholder:text-[#94A3B8] focus:border-[#203451] focus:bg-white focus:outline-none"
+          className="h-10 w-full rounded-[14px] bg-[#F8FAFC] px-3.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-[#F1F5F9] focus:outline-none"
         />
 
         {/* Custom Tactile 3x4 Numeric Keypad */}
@@ -538,13 +589,6 @@ export function AddBillSheet({
             setDigits(next);
             if (error) setError('');
           }}
-        />
-
-        {/* Morphing Pure Black Pill -> Checkmark CTA */}
-        <MorphingSubmitButton
-          label={editingBill ? 'Update Bill' : 'Add New Bill'}
-          saved={savedMorph}
-          onClick={handleConfirm}
         />
       </div>
     </BottomSheetFrame>
@@ -576,6 +620,9 @@ interface PaymentReceiptState {
   dealerName: string;
   amount: number;
   remainingBalance: number;
+  date: string;
+  paymentMode: PaymentMode;
+  notes: string;
   receiptText: string;
   waUrl: string;
 }
@@ -630,6 +677,19 @@ export function PayBillSheet({
 
   const numericAmount = Number(digits || '0');
 
+  function handleQuickIncrement(delta: number) {
+    if (savedMorph) return;
+    const next = Math.min(99_999_999, Math.round(numericAmount + delta));
+    setDigits(next > 0 ? String(next) : '');
+    if (error) setError('');
+  }
+
+  function handleFillFullBalance() {
+    if (savedMorph || effectivePending <= 0) return;
+    setDigits(String(Math.min(99_999_999, Math.round(effectivePending))));
+    if (error) setError('');
+  }
+
   function handleConfirm() {
     if (savedMorph) return;
 
@@ -651,29 +711,32 @@ export function PayBillSheet({
       notes: noteOrRef.trim(),
     };
 
-    const nextRemaining = roundCurrency(Math.max(0, effectivePending - payload.amount));
-    const dealerName = selectedSummary?.dealer.name ?? 'Dealer';
-    const dealerPhone = selectedSummary?.dealer.phone ?? '';
-
     setSavedMorph(true);
     saveTimerRef.current = window.setTimeout(() => {
       onSave(payload);
-      if (!editingPayment) {
+      if (!editingPayment && selectedSummary) {
+        const nextRemaining = roundCurrency(
+          selectedSummary.remainingBalance - payload.amount
+        );
         const receiptText = buildPaymentReceiptText({
           amount: payload.amount,
           paymentMode: payload.paymentMode,
           date: payload.date,
           remainingBalance: nextRemaining,
         });
+        const waUrl = buildWhatsAppReceiptUrl(selectedSummary.dealer.phone, receiptText);
         setReceiptState({
-          dealerName,
+          dealerName: selectedSummary.dealer.name,
           amount: payload.amount,
           remainingBalance: nextRemaining,
+          date: payload.date,
+          paymentMode: payload.paymentMode,
+          notes: payload.notes,
           receiptText,
-          waUrl: buildWhatsAppReceiptUrl(dealerPhone, receiptText),
+          waUrl,
         });
       }
-    }, 400);
+    }, 220);
   }
 
   function handleCopyReceiptClick() {
@@ -682,6 +745,8 @@ export function PayBillSheet({
     setJustCopied(true);
     window.setTimeout(() => setJustCopied(false), 1800);
   }
+
+  const showSubmitFooter = !receiptState && summaries.length > 0;
 
   return (
     <BottomSheetFrame
@@ -698,6 +763,16 @@ export function PayBillSheet({
           : 'Deducts from dealer pending balance'
       }
       onClose={onClose}
+      footer={
+        showSubmitFooter ? (
+          <MorphingSubmitButton
+            label={editingPayment ? 'Update Payment' : 'Confirm Payment'}
+            saved={savedMorph}
+            variant="mint"
+            onClick={handleConfirm}
+          />
+        ) : undefined
+      }
     >
       {receiptState ? (
         <motion.div
@@ -706,48 +781,108 @@ export function PayBillSheet({
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="space-y-4 py-1"
         >
-          <div className="flex flex-col items-center text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#10B981]">
-              <Check className="h-6 w-6" strokeWidth={2.8} aria-hidden="true" />
-            </span>
-            <p className="font-display tabular-nums mt-2.5 text-[28px] font-bold leading-tight text-[#10B981]">
-              -{formatINR(receiptState.amount)}
-            </p>
-            <p className="mt-0.5 text-[12.5px] font-medium text-[#64748B]">
-              Remaining Balance:{' '}
-              <span className="tabular-nums font-bold text-[#1A2433]">
-                {formatINR(receiptState.remainingBalance)}
-              </span>
-            </p>
-          </div>
+          {/* Notched Invoice-Ticket Style Payment Receipt Card */}
+          <div className="drop-shadow-[0_10px_24px_rgba(15,23,42,0.08)]">
+            {/* Upper Ticket Body */}
+            <div className="rounded-t-[20px] bg-[var(--app-ivory)] px-4.5 pt-4 pb-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-gradient-to-br from-[#059669] to-[#0D9488] font-display text-[13px] font-extrabold tracking-[-0.02em] text-white shadow-xs">
+                    MS
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[14.5px] font-extrabold leading-tight text-[#0F172A]">
+                      MS Toys
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-[11px] font-medium text-[#64748B]">
+                      Payment Receipt
+                    </p>
+                  </div>
+                </div>
 
-          <div className="rounded-[20px] border border-[var(--app-border)] bg-[var(--app-subtle-surface)] p-3.5">
-            <p className="text-[10.5px] font-bold tracking-wide text-[#94A3B8] uppercase">
-              WhatsApp Receipt Preview
-            </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#1A2433]">
-              {receiptState.receiptText}
-            </p>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[#D1FAE5] px-2.5 py-1 text-[11px] font-bold leading-none whitespace-nowrap text-[#047857]">
+                  Paid
+                </span>
+              </div>
+
+              <div className="mt-3.5 flex items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5 text-[12px]">
+                <span className="truncate font-semibold text-[#334155]">
+                  {receiptState.dealerName}
+                </span>
+                <span className="shrink-0 font-medium text-[#64748B]">
+                  {formatDisplayDate(receiptState.date)}
+                </span>
+              </div>
+
+              <div className="mt-3 flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13.5px] font-semibold text-[#0F172A]">
+                    Payment · {formatPaymentModeLabel(receiptState.paymentMode)}
+                  </p>
+                  {receiptState.notes ? (
+                    <p className="mt-0.5 break-words text-[12px] text-[#64748B]">
+                      {receiptState.notes}
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+                      Credited to dealer ledger
+                    </p>
+                  )}
+                </div>
+                <p className="tabular-nums font-display shrink-0 text-[14px] font-bold text-[#059669]">
+                  -{formatINR(receiptState.amount)}
+                </p>
+              </div>
+            </div>
+
+            {/* Perforated Tear Divider with Half-Circle Notches */}
+            <div className="ticket-notch-band-ivory relative flex h-[22px] w-full items-center px-[16px]">
+              <div className="w-full border-t-[1.5px] border-dashed border-[#CBD5E1]" />
+            </div>
+
+            {/* Lower Ticket Body */}
+            <div className="rounded-b-[20px] bg-[var(--app-ivory)] px-4.5 pt-2 pb-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-display text-[14.5px] font-bold text-[#0F172A]">
+                  Total Paid
+                </span>
+                <span className="font-display tabular-nums text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#059669]">
+                  {formatINR(receiptState.amount)}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11.5px] font-semibold">
+                <span className="text-[#64748B]">Remaining Balance</span>
+                <span
+                  className={`tabular-nums ${
+                    receiptState.remainingBalance > 0.005
+                      ? 'text-[#DC2626]'
+                      : 'text-[#059669]'
+                  }`}
+                >
+                  {formatINR(receiptState.remainingBalance)}
+                </span>
+              </div>
+            </div>
           </div>
 
           <a
             href={receiptState.waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#10B981] px-5 text-[14.5px] font-bold text-white shadow-[0_10px_22px_-10px_rgba(16,185,129,0.55)] transition-transform duration-150 active:scale-[0.97]"
+            className="ms-btn-mint flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] px-5 text-[14.5px] font-bold"
           >
-            <MessageCircle className="h-4.5 w-4.5" strokeWidth={2.3} aria-hidden="true" />
+            <MessageCircle className="h-4.5 w-4.5 text-white" strokeWidth={2.25} aria-hidden="true" />
             <span>Share Receipt on WhatsApp</span>
           </a>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={handleCopyReceiptClick}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-4 text-[13px] font-semibold text-[#203451] transition-transform active:scale-[0.97]"
+              className="ms-btn-secondary inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
             >
               {justCopied ? (
-                <Check className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
+                <Check className="h-4 w-4 text-[#059669]" aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
@@ -756,7 +891,7 @@ export function PayBillSheet({
             <button
               type="button"
               onClick={onClose}
-              className="ios-btn-navy inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-[13px] font-bold transition-transform active:scale-[0.97]"
+              className="ms-btn-primary inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full px-4 text-[13px] font-semibold"
             >
               Done
             </button>
@@ -764,8 +899,8 @@ export function PayBillSheet({
         </motion.div>
       ) : summaries.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-[14px] font-semibold text-[#1A2433]">No dealers yet</p>
-          <p className="mt-1 text-[12px] text-[#64748B]">
+          <p className="font-display text-[15px] font-bold text-[#0F172A]">No dealers yet</p>
+          <p className="mt-1 text-[12.5px] text-[#64748B]">
             Add a dealer first before recording a payment.
           </p>
           <button
@@ -774,21 +909,21 @@ export function PayBillSheet({
               onClose();
               onOpenAddDealer();
             }}
-            className="ios-btn-navy mt-4 inline-flex min-h-[46px] items-center rounded-full px-6 text-[14px] font-semibold"
+            className="ms-btn-primary mt-4 inline-flex min-h-[46px] cursor-pointer items-center rounded-full px-6 text-[14px] font-semibold"
           >
             Add First Dealer
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {error && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#FFF1F2] px-3.5 py-2.5 text-[12px] font-semibold text-[#E11D48]">
+            <div className="flex items-center gap-2 rounded-2xl bg-[#FEF2F2] px-3.5 py-2 text-[12px] font-semibold text-[#DC2626]">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Dealer Selector + Pending Balance + Pay Full Pill */}
+          {/* Dealer Selector + Pending Balance */}
           <div>
             <select
               aria-label="Select dealer"
@@ -798,7 +933,7 @@ export function PayBillSheet({
                 setDealerId(e.target.value);
                 setError('');
               }}
-              className="h-11 w-full rounded-2xl border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-3.5 text-[14px] font-semibold text-[#1A2433] focus:border-[#203451] focus:bg-white focus:outline-none disabled:opacity-65"
+              className="h-11 w-full rounded-[14px] bg-[#F8FAFC] px-3.5 text-[14px] font-semibold text-[#0F172A] focus:bg-[#F1F5F9] focus:outline-none disabled:opacity-65"
             >
               {summaries.map((item) => (
                 <option key={item.dealer.id} value={item.dealer.id}>
@@ -808,55 +943,49 @@ export function PayBillSheet({
             </select>
 
             {selectedSummary && (
-              <div className="mt-2 flex items-center justify-between px-1">
+              <div className="mt-1.5 flex items-center justify-between px-1">
                 <p className="text-[12px] font-medium text-[#64748B]">
-                  Pending:{' '}
+                  Pending Balance:{' '}
                   <span
                     className={`tabular-nums font-bold ${
-                      effectivePending > 0 ? 'text-[#E11D48]' : 'text-[#10B981]'
+                      effectivePending > 0 ? 'text-[#DC2626]' : 'text-[#059669]'
                     }`}
                   >
                     {formatINR(Math.max(0, effectivePending))}
                   </span>
                 </p>
-
-                {effectivePending > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDigits(String(Math.round(effectivePending)));
-                      setError('');
-                    }}
-                    className="min-h-[30px] rounded-full bg-[#ECFDF5] px-3 text-[11px] font-bold text-[#059669] transition-transform active:scale-[0.96]"
-                  >
-                    Pay Full
-                  </button>
+                {effectivePending <= 0 && (
+                  <span className="text-[11.5px] font-semibold text-[#059669]">Settled</span>
                 )}
               </div>
             )}
           </div>
 
           {/* Large Centered Rupee Readout with Live Digit Bounce */}
-          <div className="py-1 text-center">
-            <p className="text-[11px] font-semibold tracking-wide text-[#94A3B8] uppercase">
-              Amount Paid (- Paid)
-            </p>
-            <AnimatedKeypadAmount digits={digits} activeColorClass="text-[#10B981]" />
+          <div className="py-0.5 text-center">
+            <p className="text-[11.5px] font-medium text-[#64748B]">Amount Paid (- Paid)</p>
+            <AnimatedKeypadAmount digits={digits} activeColorClass="text-[#059669]" />
           </div>
 
-          {/* Payment Mode Pill Selector */}
-          <div className="grid grid-cols-4 gap-1.5">
+          {/* Spacious Segmented Payment Method Selector */}
+          <div
+            role="radiogroup"
+            aria-label="Payment method"
+            className="flex items-center gap-1 rounded-[14px] bg-[#F8FAFC] p-1"
+          >
             {PAYMENT_MODES.map((mode) => {
               const active = paymentMode === mode;
               return (
                 <button
                   key={mode}
                   type="button"
+                  role="radio"
+                  aria-checked={active}
                   onClick={() => setPaymentMode(mode)}
-                  className={`min-h-[36px] rounded-full px-2 text-[11px] font-bold transition-all active:scale-[0.96] whitespace-nowrap ${
+                  className={`min-h-[38px] flex-auto cursor-pointer rounded-[10px] px-3 text-[12px] font-semibold transition-all duration-150 active:scale-[0.97] whitespace-nowrap focus:outline-none ${
                     active
-                      ? 'bg-[#203451] text-white'
-                      : 'border border-[var(--app-border)] bg-[var(--app-subtle-surface)] text-[#475569] hover:text-[#203451]'
+                      ? 'bg-[#1D4ED8] text-white shadow-[0_3px_8px_-2px_rgba(29,78,216,0.34)]'
+                      : 'text-[#475569] hover:bg-white hover:text-[#0F172A]'
                   }`}
                 >
                   {formatPaymentModeLabel(mode)}
@@ -879,11 +1008,39 @@ export function PayBillSheet({
               onChange={(e) => setNoteOrRef(e.target.value)}
               placeholder="Ref ID / Note"
               aria-label="Reference ID or note"
-              className="h-10 rounded-full border border-[var(--app-border)] bg-[var(--app-subtle-surface)] px-3.5 text-[13px] text-[#1A2433] placeholder:text-[#94A3B8] focus:border-[#203451] focus:bg-white focus:outline-none"
+              className="h-10 rounded-full bg-[#F8FAFC] px-3.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-[#F1F5F9] focus:outline-none"
             />
           </div>
 
-          {/* Custom Tactile 3x4 Numeric Keypad */}
+          {/* Quick-Amount Chips directly above Numpad */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              disabled={savedMorph || effectivePending <= 0}
+              onClick={handleFillFullBalance}
+              className="min-h-[34px] cursor-pointer rounded-xl bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#059669] transition-all duration-150 hover:bg-[#D1FAE5] active:scale-95 disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#94A3B8]"
+            >
+              Full Balance
+            </button>
+            <button
+              type="button"
+              disabled={savedMorph}
+              onClick={() => handleQuickIncrement(1000)}
+              className="tabular-nums min-h-[34px] cursor-pointer rounded-xl bg-[#F8FAFC] px-2.5 text-[12px] font-semibold text-[#1E293B] transition-all duration-150 hover:bg-[#F1F5F9] active:scale-95 disabled:opacity-50"
+            >
+              +₹1,000
+            </button>
+            <button
+              type="button"
+              disabled={savedMorph}
+              onClick={() => handleQuickIncrement(5000)}
+              className="tabular-nums min-h-[34px] cursor-pointer rounded-xl bg-[#F8FAFC] px-2.5 text-[12px] font-semibold text-[#1E293B] transition-all duration-150 hover:bg-[#F1F5F9] active:scale-95 disabled:opacity-50"
+            >
+              +₹5,000
+            </button>
+          </div>
+
+          {/* Custom Tactile 3x4 Flat Numeric Keypad */}
           <NumericKeypad
             value={digits}
             disabled={savedMorph}
@@ -891,13 +1048,6 @@ export function PayBillSheet({
               setDigits(next);
               if (error) setError('');
             }}
-          />
-
-          {/* Morphing Pure Black Pill -> Checkmark CTA */}
-          <MorphingSubmitButton
-            label={editingPayment ? 'Update Payment' : 'Confirm Payment'}
-            saved={savedMorph}
-            onClick={handleConfirm}
           />
         </div>
       )}

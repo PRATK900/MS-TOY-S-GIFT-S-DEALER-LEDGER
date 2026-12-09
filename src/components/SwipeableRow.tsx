@@ -10,10 +10,11 @@ interface SwipeableRowProps {
   onRowClick?: () => void;
   disabled?: boolean;
   className?: string;
+  surfaceClassName?: string;
   children: ReactNode;
 }
 
-const ACTION_WIDTH = 124;
+const ACTION_WIDTH = 160;
 
 export function SwipeableRow({
   id,
@@ -24,6 +25,7 @@ export function SwipeableRow({
   onRowClick,
   disabled = false,
   className = '',
+  surfaceClassName = 'bg-[#FFFFFF]',
   children,
 }: SwipeableRowProps) {
   const [dragOffset, setDragOffset] = useState<number | null>(null);
@@ -113,11 +115,11 @@ export function SwipeableRow({
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl ${className}`}>
+    <div className={`relative overflow-hidden rounded-[22px] ${className}`}>
       {/* Revealed Rounded Edit & Delete Action Pills Underneath */}
       <div
         aria-hidden={!isOpen}
-        className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-1"
+        className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-1.5"
       >
         <button
           type="button"
@@ -126,9 +128,9 @@ export function SwipeableRow({
             onOpenChange(null);
             onEdit();
           }}
-          className="flex h-[38px] min-w-[54px] items-center justify-center gap-1 rounded-full bg-[#203451] px-2.5 text-[11px] font-bold text-white shadow-xs transition-transform active:scale-[0.96]"
+          className="flex h-11 min-h-[44px] min-w-[66px] cursor-pointer items-center justify-center gap-1 rounded-full bg-[#0B1B3A] px-3 text-[12px] font-semibold text-white shadow-xs transition-transform active:scale-[0.96]"
         >
-          <Pencil className="h-3 w-3" aria-hidden="true" />
+          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Edit</span>
         </button>
 
@@ -139,10 +141,10 @@ export function SwipeableRow({
             onOpenChange(null);
             onDelete();
           }}
-          className="flex h-[38px] min-w-[58px] items-center justify-center gap-1 rounded-full bg-[#E11D48] px-2.5 text-[11px] font-bold text-white shadow-xs transition-transform active:scale-[0.96]"
+          className="flex h-11 min-h-[44px] min-w-[78px] cursor-pointer items-center justify-center gap-1 rounded-full bg-[#DC2626] px-3 text-[12px] font-semibold text-white shadow-xs transition-transform active:scale-[0.96]"
         >
-          <Trash2 className="h-3 w-3" aria-hidden="true" />
-          <span>Del</span>
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Delete</span>
         </button>
       </div>
 
@@ -160,11 +162,11 @@ export function SwipeableRow({
               ? 'none'
               : 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)',
         }}
-        className="group relative flex w-full cursor-pointer items-center bg-[#FFFFFF] touch-pan-y select-none will-change-transform"
+        className={`group relative flex w-full cursor-pointer items-center rounded-[22px] touch-pan-y select-none will-change-transform ${surfaceClassName}`}
       >
         <div className="min-w-0 flex-1">{children}</div>
 
-        {/* Subtle mouse-friendly click toggle to reveal Edit/Delete */}
+        {/* Clickable More Options trigger to reveal Edit/Delete (44px touch target) */}
         <button
           type="button"
           data-swipe-ignore="true"
@@ -173,9 +175,9 @@ export function SwipeableRow({
             onOpenChange(isOpen ? null : id);
           }}
           aria-label={isOpen ? 'Close actions' : 'Show edit and delete actions'}
-          className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#CBD5E1] transition-colors hover:bg-[#F1F5F9] hover:text-[#475569] active:scale-[0.96]"
+          className="mr-0.5 flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#475569] transition-colors hover:bg-white/80 hover:text-[#0B1B3A] active:scale-[0.95]"
         >
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          <MoreHorizontal className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       </div>
     </div>
